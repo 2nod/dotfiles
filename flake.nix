@@ -79,6 +79,11 @@
             ".agents/evals/fixtures/**"
           ];
           formatter = {
+            # Preserve the upstream copies of these installed skill scripts.
+            shfmt.excludes = [
+              ".agents/installed-skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh"
+              ".agents/installed-skills/writing/html/render-pdf.sh"
+            ];
             fish-indent = {
               command = "${pkgs.fish}/bin/fish_indent";
               options = [ "--write" ];
