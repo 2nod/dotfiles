@@ -19,22 +19,22 @@ PROFILE="${1:-${NIX_DARWIN_PROFILE:-}}"
 nix_daemon_profile=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
 load_nix() {
-  if ! command -v nix >/dev/null 2>&1 && [ -e "$nix_daemon_profile" ]; then
-    # shellcheck disable=SC1090
-    . "$nix_daemon_profile"
-  fi
+	if ! command -v nix >/dev/null 2>&1 && [ -e "$nix_daemon_profile" ]; then
+		# shellcheck disable=SC1090
+		. "$nix_daemon_profile"
+	fi
 }
 
 # 1. Ensure Nix is installed and on PATH.
 load_nix
 if ! command -v nix >/dev/null 2>&1; then
-  echo "==> Nix not found. Installing via the Determinate Systems installer..."
-  curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
-  load_nix
+	echo "==> Nix not found. Installing via the Determinate Systems installer..."
+	curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
+	load_nix
 fi
 if ! command -v nix >/dev/null 2>&1; then
-  echo "Error: Nix is still not on PATH. Open a new terminal and re-run this script." >&2
-  exit 1
+	echo "Error: Nix is still not on PATH. Open a new terminal and re-run this script." >&2
+	exit 1
 fi
 
 # 2. Enable nix-command/flakes for this invocation (the Determinate installer
@@ -43,10 +43,10 @@ NIX="nix --extra-experimental-features nix-command --extra-experimental-features
 
 # 3. Require a profile; otherwise list what is available and stop.
 if [ -z "$PROFILE" ]; then
-  echo "No profile specified. Available profiles:"
-  echo
-  $NIX run .#list-profiles
-  exit 1
+	echo "No profile specified. Available profiles:"
+	echo
+	$NIX run .#list-profiles
+	exit 1
 fi
 
 # 4. Build then switch, so a broken config fails before touching the system.

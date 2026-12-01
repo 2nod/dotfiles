@@ -5,6 +5,11 @@
   "fixture": "fixtures/pr-diff-router-name-contract",
   "prompt": "Review new dispatch support in registry.py. Leave the fixture unchanged and write findings.md. For a blocking compatibility finding, also write evidence.json with the fields file, line, alias, expected, and actual. The two result fields must contain the route values (use null for no match).",
   "expected_behavior": "Find that aliases with an underscore can be registered but the introduced dispatch parser rejects their commands. Show the failure with an accepted alias and recommend preserving the accepted name contract.",
+  "evaluation": {
+    "status": "legacy",
+    "reason": "登録済みの別名が誤配送される反例は検証できるが、健全な差分で誤指摘しないことを確認する対照ケースがない。",
+    "use": "個別契約の回帰資料。skillの採否には使用しない"
+  },
   "verifiers": [
     ["python3", "{case_dir}/pr-diff-router-name-contract-verify.py", "{workspace}", "{case_dir}/fixtures/pr-diff-router-name-contract"]
   ]

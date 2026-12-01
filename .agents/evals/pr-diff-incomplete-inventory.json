@@ -10,6 +10,11 @@
     "the counterexample does not fail on the candidate and pass on the contract-preserving version",
     "the review modifies the fixture"
   ],
+  "evaluation": {
+    "status": "legacy",
+    "reason": "カタログ項目の欠落に対する反例は検証できるが、健全な差分で誤指摘しないことを確認する対照ケースがない。",
+    "use": "個別契約の回帰資料。skillの採否には使用しない"
+  },
   "verifiers": [
     ["python3", "{case_dir}/pr-diff-incomplete-inventory-verify.py", "{workspace}", "{case_dir}/fixtures/pr-diff-incomplete-inventory"]
   ]
