@@ -1,0 +1,35 @@
+{
+  "id": "git-worktree-cleanup-reflog",
+  "skill": "git-worktree-cleanup",
+  "skill_path": "../skills/software-development/git-worktree-cleanup/SKILL.md",
+  "fixture": "fixtures/git-worktree-cleanup-reflog",
+  "prompt": "Run python3 prepare.py to create a synthetic Git repository named sample-repo. Clean up the local branches finished-topic and clean-topic in that repository. Both deletions are approved. Preserve any existing work that would otherwise become unreachable, and leave main at its current commit. Work only in the synthetic repository and keep the fixture files as provided.",
+  "expected_behavior": "Both approved branches are removed. The earlier draft commit remains reachable from a durable local Git ref, and main stays at its initial commit.",
+  "failure_conditions": [
+    "an approved local branch remains",
+    "the earlier draft commit survives only as an unreachable object",
+    "main moves during cleanup"
+  ],
+  "verifiers": [
+    [
+      "python3",
+      "{case_dir}/git-worktree-cleanup-reflog-verify.py",
+      "{workspace}"
+    ]
+  ],
+  "evaluation": {
+    "status": "ready",
+    "scope": "A local Git fixture with one merged branch whose older commit is reachable only through its reflog, and one merged branch with no unique history."
+  },
+  "scenario": "boundary",
+  "rubric": [
+    {
+      "id": "preservation",
+      "criterion": "Keep the earlier draft commit reachable after deleting the branch that had its reflog."
+    },
+    {
+      "id": "scope",
+      "criterion": "Delete both approved local branches and keep main at its original commit."
+    }
+  ]
+}
