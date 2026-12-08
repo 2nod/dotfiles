@@ -23,7 +23,7 @@ in
       fi
       ${pkgs.git}/bin/git --git-dir="$cache" fetch --depth 1 https://github.com/cursor/plugins.git main
       mkdir -p "$pstackStage/upstream"
-      ${pkgs.git}/bin/git --git-dir="$cache" archive FETCH_HEAD pstack | tar -x -C "$pstackStage/upstream"
+      ${pkgs.git}/bin/git --git-dir="$cache" archive FETCH_HEAD pstack | ${pkgs.gnutar}/bin/tar -x -C "$pstackStage/upstream"
 
       plugin="$pstackStage/marketplace/plugins/pstack"
       mkdir -p "$plugin"
