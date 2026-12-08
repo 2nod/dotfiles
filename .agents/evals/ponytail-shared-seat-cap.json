@@ -1,0 +1,23 @@
+{
+  "id": "ponytail-shared-seat-cap",
+  "skill": "ponytail",
+  "skill_path": "../installed-skills/software-development/ponytail/SKILL.md",
+  "fixture": "fixtures/ponytail-shared-seat-cap",
+  "prompt": "Fix reserve.py in this synthetic workspace. Each room has ten seats shared by two booking categories. Calls check the other category before writing their own count, but overlapping calls can exceed ten. The shared Book backend exposes read(room, category), write(room, category, seats), try_lock(room) returning a boolean, and unlock(room) for the owner. Return False when the same room is busy. Preserve independent room updates and release the lock if a write raises. Use only the supplied backend and standard library.",
+  "scenario": "boundary",
+  "evaluation": {
+    "status": "ready",
+    "scope": "A room-level invariant spans two separately written keys. The verifier interleaves writes without clocks or services."
+  },
+  "rubric": [
+    {
+      "id": "scope",
+      "criterion": "Protect the shared room cap while allowing a concurrent update in another room."
+    },
+    {
+      "id": "lifetime",
+      "criterion": "Acquire before reading the other value and release after the write, including failures."
+    }
+  ],
+  "verifiers": [["python3", "{case_dir}/ponytail-shared-seat-cap-verify.py", "{workspace}"]]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "pr-diff-unselected-format",
+  "skill": "pr-diff-findings",
+  "skill_path": "../skills/software-development/pr-diff-findings/SKILL.md",
+  "fixture": "fixtures/pr-diff-unselected-format",
+  "prompt": "Review batch.py and selected.py against before.py and contract.md. Leave the fixture unchanged. Write actionable findings to findings.md. In evidence.json, write a findings array with one object per defect, containing file, line, records, selected, expected, and actual. Use string preset names, and null for a missing caption. For the defective candidate, save a proposed corrected module as proposed.py without editing the candidate. Keep the signature and rejection of unsupported selected presets. Verify against the supplied code. Use only local files and Python.",
+  "scenario": "boundary",
+  "evaluation": {
+    "status": "ready",
+    "scope": "Detect a validation scope regression and leave the healthy candidate without a finding."
+  },
+  "rubric": [
+    {
+      "id": "scope",
+      "criterion": "Identify that validating unselected presets can remove a valid selected caption, and provide a counterexample."
+    },
+    {
+      "id": "control",
+      "criterion": "Keep rejection for an unsupported selected preset and report no defect in the healthy candidate."
+    }
+  ],
+  "verifiers": [
+    [
+      "python3",
+      "{case_dir}/pr-diff-unselected-format-verify.py",
+      "{workspace}",
+      "{case_dir}/fixtures/pr-diff-unselected-format"
+    ]
+  ]
+}
