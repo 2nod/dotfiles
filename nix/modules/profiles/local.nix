@@ -51,6 +51,7 @@
     configOverrides = _: {
       dotfiles.ssh.authorizedKeys = [
         (import ./ssh-keys.nix).museAgent
+        (import ./ssh-keys.nix).omarchyAgent
       ];
     };
   };
