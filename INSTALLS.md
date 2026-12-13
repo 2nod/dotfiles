@@ -60,6 +60,36 @@ Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の f
 
 Colima の起動は launchd が管理します。プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
 
+## 専用常駐機の蓋と Wi-Fi（`agent-host-omarchy`）
+
+Home Manager は[適用スクリプトと設定](nix/modules/home/omarchy-always-on/)を配布します。5 分ごとの自動 switch は `/etc` を変更しません。初回と設定更新時に常駐機の端末で次を実行します。
+
+```sh
+nix run .#switch -- agent-host-omarchy  # 自動 switch 済みなら省略
+~/.local/bin/omarchy-apply-always-on --check
+~/.local/bin/omarchy-apply-always-on --apply
+~/.local/bin/omarchy-apply-always-on --check
+```
+
+`--check` は差分のあるパスを表示して終了コード 1 を返します。一致すれば無出力で終了コード 0 です。`--apply` は差分のあるファイルだけを sudo で上書きします。既存の独自設定は先に退避してください。
+
+| 配置先（`/etc/` 以下） | 常駐機での動作 |
+| --- | --- |
+| `systemd/logind.conf.d/40-agent-host-no-suspend.conf` | バッテリー・AC・ドック時の蓋閉じとアイドルを無視。画面ロックは Omarchy が継続 |
+| `systemd/sleep.conf.d/10-agent-host-no-suspend.conf` | 手動操作も含め systemd のサスペンドと休止状態を無効化 |
+| `NetworkManager/conf.d/40-wifi-powersave-off.conf` | Wi-Fi 省電力を既定で無効化。スキャン時の MAC アドレスもランダム化しないため、固定設置機に限定 |
+
+logind と NetworkManager は変更時に設定だけを再読み込みします。Wi-Fi の省電力設定は次の接続時に反映されます。Broadcom BCM43602 のドライバー設定（Omarchy の `/etc/modprobe.d/brcmfmac.conf`）や機種固有の補正データは変更しません。SSH 経由では再起動やドライバーの抜き差しを避け、有線接続か本体操作を確保してから確認してください。
+
+```sh
+busctl introspect org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager | grep -E 'HandleLidSwitch|IdleAction '
+NetworkManager --print-config | grep wifi.powersave
+iw dev wlp2s0 get power_save  # インターフェース名は iw dev で確認
+nmcli -f DEVICE,TYPE,STATE device
+```
+
+蓋の 3 項目と `IdleAction` が `ignore`、省電力が `2`（実測 `off`）であることを確認します。接続プロファイル固有の省電力設定は既定値より優先されます。無線が接続済みの状態で、別端末から Wi-Fi 側の IP に SSH 接続し、蓋を閉じた後も既存接続で操作でき、新規接続も通ることを AC・バッテリーの両方で確認します。
+
 ## 専用常駐機の SSH（`agent-host-darwin`）
 
 [darwin/security.nix](nix/modules/darwin/security.nix) の `dotfiles.security.sshHardening.enable` で、SSH ログインを `tsuno` の公開鍵認証に限定します。Tailscale は GUI 版と CLI 版で管理方法が異なるため、既存の導入方法を維持します。macOS の「リモートログイン」も手動で管理し、Nix からは起動・停止しません。
