@@ -192,7 +192,7 @@ let
 in
 {
   # 常駐機（エージェント実行環境）向けの opt-in モジュール。
-  # 既定では無効。personal / agent-host のように常駐運用するプロファイルの extraModules から
+  # 既定では無効。personal / agent-host-darwin のように常駐運用するプロファイルの extraModules から
   # `dotfiles.alwaysOn.enable = true;` で有効化する。
   #
   # 方針:

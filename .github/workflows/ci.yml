@@ -35,7 +35,7 @@ jobs:
       - name: evaluate Darwin profiles
         shell: bash
         run: |
-          for profile in personal work agent-host; do
+          for profile in personal work agent-host-darwin; do
             echo "Evaluating $profile"
             nix eval --raw --accept-flake-config ".#darwinConfigurations.$profile.system.drvPath"
             echo
@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: |
           script_drv=$(nix eval --raw --accept-flake-config \
-            ".#darwinConfigurations.agent-host.config.dotfiles.alwaysOn.autoSwitch.package.drvPath")
+            ".#darwinConfigurations.agent-host-darwin.config.dotfiles.alwaysOn.autoSwitch.package.drvPath")
           script=$(nix build --no-link --print-out-paths "${script_drv}^*")
           python3 nix/tests/auto-switch.py "$script"
 

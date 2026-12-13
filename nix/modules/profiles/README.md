@@ -38,7 +38,7 @@ Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = fa
 | --- | --- | --- |
 | `personal` | `aarch64-darwin` (`nix-darwin`) | 個人 Mac（`desktop = true`・通常電源） |
 | `work` | `aarch64-darwin` (`nix-darwin`) | 仕事 Mac（`desktop = true`・Colima 強化） |
-| `agent-host` | `aarch64-darwin` (`nix-darwin`) | 専用常駐 Mac（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch`） |
+| `agent-host-darwin` | `aarch64-darwin` (`nix-darwin`) | 専用常駐 Mac（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch`） |
 | `agent-host-omarchy` | `x86_64-linux` (`home-manager`) | 専用常駐 Omarchy Linux（`desktop = false`・`omarchy = true`・5 分間隔の systemd user timer `homeAutoSwitch`） |
 
 ## 設定を追加・上書きする
