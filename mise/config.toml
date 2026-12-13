@@ -4,3 +4,5 @@ node = "18"
 [settings]
 # リポジトリの .node-version / .nvmrc を読み、そのバージョンの node を使う。
 idiomatic_version_file_enable_tools = ["node"]
+# 自分の dotfiles 本家および Orca worktree は毎回 trust を求めない。
+trusted_config_paths = ["~/dotfiles", "~/orca/workspaces/dotfiles"]

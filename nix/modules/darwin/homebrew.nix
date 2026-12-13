@@ -1,8 +1,12 @@
 {
+  config,
   lib,
   user,
   ...
 }:
+let
+  desktopEnabled = config.dotfiles.desktop.enable;
+in
 {
   # Homebrew formulae and casks are managed by nix-darwin.
   homebrew = {
@@ -39,32 +43,36 @@
     # (下の system.activationScripts で brew.env に書き込む)。formulae と
     # 非自己更新 cask は従来どおり onActivation.upgrade で更新される。
     casks = [
+      # 全プロファイル共通ベース（エージェント・認証・ブラウザ・基本操作）
       "1password"
       "1password-cli"
       "alt-tab"
-      "anki"
       # Antigravity CLI (agy)。自動更新無効ラッパーで Homebrew が更新を管理する。
       "antigravity-cli"
       "claude"
       "codex-app"
-      "cmux"
       "cursor"
       "cursor-cli"
-      "discord"
       "ghostty"
       "google-chrome"
-      "grok-bot"
-      # menu bar manager。stats / swiftbar でアイコンが増える分をここで畳む。
-      "jordanbaird-ice"
       "karabiner-elements"
-      "nani"
-      "notion"
-      "obsidian"
+      "raycast"
       # tap 名まで書く。homebrew/cask 本体にも同名の orca (plotly) があり、
       # そちらは 2026-09-01 に Gatekeeper 不合格で disabled になった。
       # 短縮名は本体側に解決されるため brew bundle が必ず失敗する。
       "stablyai/orca/orca"
-      "raycast"
+    ]
+    ++ lib.optionals desktopEnabled [
+      # フルデスクトップ専用（連絡・個人アプリ・重複端末・メニューバー補助）
+      "anki"
+      "cmux"
+      "discord"
+      "grok-bot"
+      # menu bar manager。stats / swiftbar でアイコンが増える分をここで畳む。
+      "jordanbaird-ice"
+      "nani"
+      "notion"
+      "obsidian"
       "slack"
       "stats"
       "swiftbar"

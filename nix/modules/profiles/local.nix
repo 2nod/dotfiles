@@ -13,15 +13,7 @@
     # configOverrides = { pkgs, ... }: { ... };
 
     # nix-darwin側の設定を追加/上書きする場合（オプション）
-    extraModules = [
-      {
-        dotfiles.alwaysOn = {
-          enable = true;
-          acDisplaySleep = 10;
-          batteryChargeLimit = 80;
-        };
-      }
-    ];
+    # extraModules = [ ../../profiles/personal-darwin.nix ];
   };
 
   "work" = {
@@ -37,6 +29,24 @@
 
     # nix-darwin側の設定を追加/上書きする場合（オプション）
     # extraModules = [ ../../profiles/your-darwin.nix ];
+  };
+
+  "agent-host" = {
+    user = "tsuno";
+    dotfilesDir = "/Users/tsuno/dotfiles";
+    # 連絡・個人メモ・重複端末・メニューバー補助を外し、エージェント実行と最低限の操作に絞る
+    desktop = false;
+
+    extraModules = [
+      {
+        dotfiles.alwaysOn = {
+          enable = true;
+          acDisplaySleep = 5;
+          batteryChargeLimit = 80;
+          autoSwitch.enable = true;
+        };
+      }
+    ];
   };
   # 新しい環境を追加する場合は、ここに追加してください
   # "新しいマシン名" = {

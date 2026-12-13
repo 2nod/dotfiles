@@ -1,4 +1,12 @@
 {
+  lib,
+  profile ? { },
+  ...
+}:
+let
+  desktopEnabled = profile.desktop or true;
+in
+{
   imports = [
     ./agents/ai-tools.nix
     ./agents/pstack.nix
@@ -20,6 +28,8 @@
     ./dev/lazygit
     ./dev/colima.nix
     ./desktop/ghostty.nix
+  ]
+  ++ lib.optionals desktopEnabled [
     ./desktop/cmux.nix
     ./desktop/swiftbar.nix
     ./desktop/ice.nix

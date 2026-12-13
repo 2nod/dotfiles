@@ -1,4 +1,12 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  lib,
+  profile ? { },
+  ...
+}:
+let
+  desktopEnabled = profile.desktop or true;
+in
 {
   # Generic CLI packages that don't have a dedicated programs/<tool>/ module.
   # Tool-specific packages live alongside their config in programs/<tool>/default.nix.
@@ -20,7 +28,6 @@
     pkgs.lazydocker
     pkgs.google-cloud-sdk
     pkgs.pnpm
-    pkgs.spotify
     pkgs.starship
     pkgs.rclone
     pkgs.ripgrep
@@ -32,9 +39,12 @@
     pkgs.pyright
     pkgs.ruff
     pkgs.uv
-    pkgs.wezterm
     pkgs.wrangler
     pkgs.yazi
     pkgs.zoxide
+  ]
+  ++ lib.optionals desktopEnabled [
+    pkgs.spotify
+    pkgs.wezterm
   ];
 }

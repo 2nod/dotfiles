@@ -27,7 +27,7 @@ in
   #   状態の確認は `sfltool dumpbtm` の Disposition を見る。
   # - GUI アプリへ環境変数を渡すだけのワンショット launchctl setenv は、
   #   各 Home Manager モジュール（agents/claude-code, agents/codex）に置く。
-  # - 常駐機専用の root デーモン（batt）は always-on.nix に置く。
+  # - 常駐機専用の root デーモン（batt / dotfiles-auto-switch）は always-on.nix に置く。
   #
   # `open` を使う agent に KeepAlive は付けないこと。launchd が監視するのは
   # `open` であってアプリ本体ではなく、`open` は起動を投げた直後に 0 で終わる。
