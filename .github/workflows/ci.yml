@@ -35,7 +35,7 @@ jobs:
       - name: evaluate Darwin profiles
         shell: bash
         run: |
-          for profile in personal work; do
+          for profile in personal work agent-host; do
             echo "Evaluating $profile"
             nix eval --raw --accept-flake-config ".#darwinConfigurations.$profile.system.drvPath"
             echo
@@ -54,6 +54,14 @@ jobs:
             script=$(nix build --no-link --print-out-paths "${script_drv}^*")
             python3 nix/tests/pstack-update.py "$script"
           done
+
+      - name: auto-switch daemon regression check
+        shell: bash
+        run: |
+          script_drv=$(nix eval --raw --accept-flake-config \
+            ".#darwinConfigurations.agent-host.config.dotfiles.alwaysOn.autoSwitch.package.drvPath")
+          script=$(nix build --no-link --print-out-paths "${script_drv}^*")
+          python3 nix/tests/auto-switch.py "$script"
 
       # Mirrors `nix run .#fmt` / `nix flake check` (formatting): treefmt with
       # nixfmt, stylua, shfmt, fish_indent.

@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   user,
   pkgs,
@@ -6,6 +7,7 @@
   ...
 }:
 let
+  desktopEnabled = config.dotfiles.desktop.enable;
   profileColima = profile.colima or { };
   colima = {
     vmType = (profileColima.vmType or "vz");
@@ -54,6 +56,8 @@ in
         };
       };
     };
+  }
+  // lib.optionalAttrs desktopEnabled {
     karabiner-elements = {
       serviceConfig = {
         ProgramArguments = [

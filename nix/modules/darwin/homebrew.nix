@@ -1,8 +1,12 @@
 {
+  config,
   lib,
   user,
   ...
 }:
+let
+  desktopEnabled = config.dotfiles.desktop.enable;
+in
 {
   # Homebrew formulae and casks are managed by nix-darwin.
   homebrew = {
@@ -41,15 +45,21 @@
     casks = [
       "1password"
       "1password-cli"
-      "alt-tab"
-      "anki"
       # Antigravity CLI (agy)。自動更新無効ラッパーで Homebrew が更新を管理する。
       "antigravity-cli"
       "claude"
       "codex-app"
-      "cmux"
       "cursor"
       "cursor-cli"
+      # tap 名まで書く。homebrew/cask 本体にも同名の orca (plotly) があり、
+      # そちらは 2026-09-01 に Gatekeeper 不合格で disabled になった。
+      # 短縮名は本体側に解決されるため brew bundle が必ず失敗する。
+      "stablyai/orca/orca"
+    ]
+    ++ lib.optionals desktopEnabled [
+      "alt-tab"
+      "anki"
+      "cmux"
       "discord"
       "ghostty"
       "google-chrome"
@@ -60,10 +70,6 @@
       "nani"
       "notion"
       "obsidian"
-      # tap 名まで書く。homebrew/cask 本体にも同名の orca (plotly) があり、
-      # そちらは 2026-09-01 に Gatekeeper 不合格で disabled になった。
-      # 短縮名は本体側に解決されるため brew bundle が必ず失敗する。
-      "stablyai/orca/orca"
       "raycast"
       "slack"
       "stats"

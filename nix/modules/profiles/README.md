@@ -23,13 +23,14 @@
 | `system` | `aarch64-darwin` | Intel Mac は `x86_64-darwin` を指定 |
 | `hostName` | 変更しない | hostName / computerName / localHostName をまとめて設定 |
 | `dotfilesDir` | `/Users/<user>/dotfiles` | 作業ツリーへのリンク元 |
+| `desktop` | `true` | `false` で一般デスクトップ向け GUI アプリ・Karabiner・WezTerm 等を外す |
 | `colima` | 下記の既定値 | VM の設定 |
 | `configOverrides` | なし | Home Manager の追加モジュールを返す関数 |
 | `extraModules` | `[]` | nix-darwin に追加するモジュールのリスト |
 
 Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = false` です。work の差分は [work-colima.nix](work-colima.nix) に分離しています。
 
-常駐機として運用するプロファイルでは、`extraModules` で [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn` を有効化します（既定は無効）。`personal` のみ有効にしており、`work` には適用されません。
+常駐機として運用するプロファイルでは、`extraModules` で [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn` を有効化します（既定は無効）。`personal` はメイン機兼常駐機（`desktop = true`、手動 `switch`）、`agent-host` は専用常駐機（`desktop = false`、`acDisplaySleep = 1`、5 分間隔の Pull 型 `autoSwitch` 有効）、`work` は常駐設定なしです。
 
 ## 設定を追加・上書きする
 

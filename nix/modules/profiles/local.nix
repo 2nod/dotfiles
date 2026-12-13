@@ -38,6 +38,24 @@
     # nix-darwin側の設定を追加/上書きする場合（オプション）
     # extraModules = [ ../../profiles/your-darwin.nix ];
   };
+
+  "agent-host" = {
+    user = "tsuno";
+    dotfilesDir = "/Users/tsuno/dotfiles";
+    # 一般デスクトップアプリを外し、エージェント実行に必要な構成に絞る
+    desktop = false;
+
+    extraModules = [
+      {
+        dotfiles.alwaysOn = {
+          enable = true;
+          acDisplaySleep = 1;
+          batteryChargeLimit = 80;
+          autoSwitch.enable = true;
+        };
+      }
+    ];
+  };
   # 新しい環境を追加する場合は、ここに追加してください
   # "新しいマシン名" = {
   #   user = "ユーザー名";
