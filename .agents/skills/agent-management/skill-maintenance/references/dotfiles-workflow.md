@@ -37,6 +37,7 @@ skill 管理の文書と agent 実行時の指示を混ぜない。
 | Codex | `codex/AGENTS.md`, `config.toml` | `~/.codex`, `~/.config/codex` |
 | Claude Code | `claude/CLAUDE.md`, generated `settings.json`, generated shared-skills plugin | `~/.config/claude` |
 | Cursor | `cli-config.json`（CLI 設定のみ） | `~/.config/cursor/cli-config.json` |
+| Antigravity CLI / App | `nix/modules/home/agent-skills.nix`（共有 skill 配布） | `~/.gemini/config/skills` |
 
 Cursor の global runtime rule を dotfiles から安全に同期できる公式形式は、現状 skill deploy とは別問題として扱う。
 
@@ -82,6 +83,10 @@ skill 本体は共通。`agent-skills-nix` が `.agents/skills` と `.agents/ins
 | --- | --- | --- |
 | `~/.agents/skills` | Codex / ローカル Cursor | `symlink-tree` |
 | `~/.config/claude/skills/dotfiles-shared-skills` | Claude Code | generated plugin |
+| `~/.gemini/config/skills` | Antigravity CLI / App | `skills/<name>/SKILL.md` へ平坦化した共通 bundle |
+
+Antigravity は skill のカテゴリ階層を再帰探索しないため、Claude Code と同じ平坦化済み bundle を使う。
+読み込み先と探索深度は [Antigravity の公式仕様](https://antigravity.google/docs/customization-discovery/) を参照する。
 
 ローカル Cursor は `~/.agents/skills` を読むため、`~/.cursor/skills` へは重複配布しない。
 Cursor の Cloud Agents 同期は `~/.cursor/skills` が対象なので、必要な場合に限り
@@ -117,7 +122,8 @@ Claude Code は `~/.config/claude/skills` 直下の raw skill tree ではなく�
 python3 .agents/skills/agent-management/skill-maintenance/scripts/check_inventory.py \
   --source .agents/skills --source .agents/installed-skills \
   --target ~/.agents/skills \
-  --target ~/.config/claude/skills/dotfiles-shared-skills/skills
+  --target ~/.config/claude/skills/dotfiles-shared-skills/skills \
+  --target ~/.gemini/config/skills
 ```
 
 終了コード0は一致、1は欠落や内容差分、2は入力不備を表す。結果はJSONで返り、ファイルは変更しない。

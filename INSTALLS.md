@@ -198,8 +198,9 @@ Home Manager の activation で生成・差し替えされるもの。
 - `~/.pi/agent/system-append.md` / `~/.pi/agent/model-router.json`
 - agent skills (`nix/modules/home/agent-skills.nix`)
   - `~/.agents/skills`
-  - `~/.cursor/skills`
   - `~/.config/claude/skills/dotfiles-shared-skills`
+  - `~/.gemini/config/skills`（Antigravity CLI / App。カテゴリ階層を平坦化）
+  - ローカル Cursor は `~/.agents/skills` を共用する。
 
 ## agmsg
 
