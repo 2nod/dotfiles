@@ -42,7 +42,16 @@ let
     fi
 
     GIT="${pkgs.git}/bin/git"
-    NIX="${pkgs.nix}/bin/nix"
+    if [ -x /nix/var/nix/profiles/default/bin/nix ]; then
+      NIX="/nix/var/nix/profiles/default/bin/nix"
+    else
+      NIX="${pkgs.nix}/bin/nix"
+    fi
+    if [ -x /nix/var/nix/profiles/default/bin/nix-env ]; then
+      NIX_ENV="/nix/var/nix/profiles/default/bin/nix-env"
+    else
+      NIX_ENV="${pkgs.nix}/bin/nix-env"
+    fi
     STATE_FILE="$STATE_DIR/applied-rev"
 
     log() {
@@ -51,7 +60,7 @@ let
 
     run_as_user() {
       if [ "$RUN_AS_USER_MODE" = "sudo" ]; then
-        /usr/bin/sudo -u "$TARGET_USER" -H "$@"
+        /usr/bin/sudo --preserve-env=PATH -u "$TARGET_USER" -H "$@"
       else
         "$@"
       fi
@@ -140,9 +149,14 @@ let
 
     log "building profile=$PROFILE_NAME rev=$remote_rev"
     if [ -n "$BUILD_CMD" ]; then
-      "$BUILD_CMD" "$DOTFILES_DIR" "$PROFILE_NAME" "$remote_rev"
+      system_out="$("$BUILD_CMD" "$DOTFILES_DIR" "$PROFILE_NAME" "$remote_rev")"
     else
-      "$NIX" build --no-link --accept-flake-config "$DOTFILES_DIR#darwinConfigurations.$PROFILE_NAME.system"
+      system_out="$(run_as_user "$NIX" build --no-link --print-out-paths --accept-flake-config "$DOTFILES_DIR#darwinConfigurations.$PROFILE_NAME.system")"
+    fi
+
+    if [ -z "$system_out" ]; then
+      log "error: build returned empty system path"
+      exit 1
     fi
 
     if ! is_clean; then
@@ -150,13 +164,25 @@ let
       exit 0
     fi
 
-    log "switching profile=$PROFILE_NAME rev=$remote_rev"
+    log "switching profile=$PROFILE_NAME rev=$remote_rev system=$system_out"
     if [ -n "$SWITCH_CMD" ]; then
-      "$SWITCH_CMD" "$DOTFILES_DIR" "$PROFILE_NAME" "$remote_rev"
-    elif [ -x /run/current-system/sw/bin/darwin-rebuild ]; then
-      /run/current-system/sw/bin/darwin-rebuild switch --flake "$DOTFILES_DIR#$PROFILE_NAME"
+      "$SWITCH_CMD" "$DOTFILES_DIR" "$PROFILE_NAME" "$remote_rev" "$system_out"
     else
-      "$NIX" run --accept-flake-config nix-darwin -- switch --flake "$DOTFILES_DIR#$PROFILE_NAME"
+      case "$system_out" in
+        /nix/store/*) ;;
+        *)
+          log "error: unexpected system store path: $system_out"
+          exit 1
+          ;;
+      esac
+      if [ ! -x "$system_out/activate" ]; then
+        log "error: built system path is missing executable activate: $system_out"
+        exit 1
+      fi
+      export HOME=~root
+      export NIX_REMOTE="''${NIX_REMOTE:-daemon}"
+      "$NIX_ENV" -p /nix/var/nix/profiles/system --set "$system_out"
+      "$system_out/activate"
     fi
 
     printf '%s\n' "$remote_rev" > "$STATE_FILE.tmp"

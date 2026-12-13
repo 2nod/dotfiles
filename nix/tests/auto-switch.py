@@ -38,12 +38,13 @@ def commit_file(repo, name, content, msg):
     return git(repo, "rev-parse", "HEAD")
 
 
-def make_mock_cmd(path, log_file, exit_code=0, label="cmd"):
+def make_mock_cmd(path, log_file, exit_code=0, label="cmd", stdout_template=None):
+    stdout_line = f'printf "%s\\n" "{stdout_template}"\n' if stdout_template else ""
     path.write_text(
         f"""#!/usr/bin/env bash
 set -euo pipefail
-printf '%s %s %s %s\\n' "{label}" "$1" "$2" "$3" >> "{log_file}"
-exit {exit_code}
+printf '%s %s\\n' "{label}" "$*" >> "{log_file}"
+{stdout_line}exit {exit_code}
 """,
         encoding="utf-8",
     )
@@ -68,7 +69,7 @@ def main():
         build_fail = tmp / "build-fail.sh"
         switch_ok = tmp / "switch-ok.sh"
 
-        make_mock_cmd(build_ok, calls_log, 0, "BUILD")
+        make_mock_cmd(build_ok, calls_log, 0, "BUILD", "/nix/store/mock-darwin-system-$3")
         make_mock_cmd(build_fail, calls_log, 1, "BUILD_FAIL")
         make_mock_cmd(switch_ok, calls_log, 0, "SWITCH")
 
@@ -111,7 +112,7 @@ def main():
         assert (state_dir / "applied-rev").read_text(encoding="utf-8").strip() == rev2
         assert read_calls() == [
             f"BUILD {local} agent-host {rev2}",
-            f"SWITCH {local} agent-host {rev2}",
+            f"SWITCH {local} agent-host {rev2} /nix/store/mock-darwin-system-{rev2}",
         ]
         assert not lock_dir.exists()
 
@@ -134,7 +135,7 @@ def main():
         assert (state_dir / "applied-rev").read_text(encoding="utf-8").strip() == rev3
         assert read_calls()[-2:] == [
             f"BUILD {local} agent-host {rev3}",
-            f"SWITCH {local} agent-host {rev3}",
+            f"SWITCH {local} agent-host {rev3} /nix/store/mock-darwin-system-{rev3}",
         ]
 
         # 5. Dirty working tree -> skip safely without touching file or running switch
