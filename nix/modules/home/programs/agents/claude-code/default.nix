@@ -175,7 +175,7 @@ in
         ]
         ''
           if [ ! -e "${claudeConfigDir}/pstack-models.md" ]; then
-            cp ${../../../../../claude/pstack-models.md} "${claudeConfigDir}/pstack-models.md"
+            cp ${../../../../../../claude/pstack-models.md} "${claudeConfigDir}/pstack-models.md"
             chmod 600 "${claudeConfigDir}/pstack-models.md"
           fi
 

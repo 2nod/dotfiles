@@ -2,8 +2,8 @@
   ...
 }:
 {
-  # Ice (menu bar manager) 本体は homebrew.casks の jordanbaird-ice、常駐は
-  # launchd.user.agents.ice で管理（どちらも nix/modules/darwin/system.nix）。
+  # Ice 本体は system.nix の homebrew.casks の jordanbaird-ice で管理する。
+  # ログイン時の起動はアプリ自身の設定で有効にする（LaunchAtLogin）。
   #
   # ここで持つのは挙動のスカラ値だけ。どのアイコンを隠すかの仕分けは各アプリ
   # 自身の "NSStatusItem Preferred Position <name>" に保存されるため、Ice 側にも

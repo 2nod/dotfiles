@@ -1,5 +1,4 @@
 {
-  config,
   dotfilesDir,
   pkgs,
   ...
@@ -20,21 +19,6 @@ in
       ".local/bin/agent-observability-analyze-usage".source = pythonEntry "analyze-usage.py";
       ".local/bin/agent-observability-collect".source = pythonEntry "collect-usage.py";
       ".local/bin/agent-observability-doctor".source = pythonEntry "doctor.py";
-    };
-  };
-  launchd.agents.agent-observability-collect = {
-    enable = true;
-    config = {
-      ProgramArguments = [
-        "${pkgs.python3}/bin/python3"
-        "${dotfilesDir}/agent-observability/collect-usage.py"
-        "--once"
-      ];
-      RunAtLoad = true;
-      StartInterval = 60;
-      ProcessType = "Background";
-      LowPriorityIO = true;
-      Umask = 63;
     };
   };
 }

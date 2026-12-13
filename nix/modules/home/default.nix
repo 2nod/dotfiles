@@ -1,38 +1,13 @@
-{
-  config,
-  lib,
-  pkgs,
-  profile ? { },
-  dotfilesDir ? "${config.home.homeDirectory}/dotfiles",
-  local-skills,
-  ...
-}:
-let
-  helpers = import ../lib/helpers { inherit lib; };
-in
+{ lib, ... }:
 {
   imports = [
-    (import ./agent-skills.nix { inherit local-skills; })
+    ./agent-skills.nix
     ./packages.nix
-    (import ./dotfiles.nix {
-      inherit
-        lib
-        config
-        helpers
-        dotfilesDir
-        ;
-    })
-    (import ./programs {
-      inherit
-        pkgs
-        lib
-        config
-        helpers
-        profile
-        dotfilesDir
-        ;
-    })
+    ./dotfiles.nix
+    ./programs
   ];
+
+  _module.args.helpers = import ../lib/helpers { inherit lib; };
 
   home.stateVersion = "24.11";
 

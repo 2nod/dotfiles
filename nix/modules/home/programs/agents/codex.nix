@@ -12,7 +12,7 @@ let
 
   # Codex discovers both the authoring tree when opened in dotfiles and the
   # deployed ~/.agents/skills tree. Keep only the deployed copies enabled.
-  localSkillsDir = ../../../../.agents/skills;
+  localSkillsDir = ../../../../../.agents/skills;
   localSkillFiles = builtins.filter (path: builtins.baseNameOf path == "SKILL.md") (
     lib.filesystem.listFilesRecursive localSkillsDir
   );
@@ -54,7 +54,7 @@ let
   # allow entries that TUI approvals append to rules/default.rules.
   safetyRules = pkgs.writeText "dotfiles-safety.rules" (
     builtins.replaceStrings [ "@user@" "@home@" ] [ config.home.username config.home.homeDirectory ] (
-      builtins.readFile ../../../../codex/rules/safety.rules
+      builtins.readFile ../../../../../codex/rules/safety.rules
     )
   );
 
@@ -228,7 +228,7 @@ in
             "${config.home.homeDirectory}/Library/Application Support/orca/codex-accounts/"*/home; do
             [ -d "$pstackHome" ] || continue
             if [ ! -e "$pstackHome/pstack-models.md" ]; then
-              cp ${../../../../codex/pstack-models.md} "$pstackHome/pstack-models.md"
+              cp ${../../../../../codex/pstack-models.md} "$pstackHome/pstack-models.md"
               chmod 600 "$pstackHome/pstack-models.md"
             fi
             if CODEX_HOME="$pstackHome" ${codexPackage}/bin/codex plugin marketplace list --json \

@@ -3,10 +3,10 @@
   config,
   dotfilesDir,
   pkgs,
+  helpers,
   ...
 }:
 let
-  helpers = import ../../lib/helpers { inherit lib; };
   nvimDotfilesDir = "${dotfilesDir}/nvim";
   nvimConfigDir = "${config.xdg.configHome}/nvim";
   treesitterGrammars = pkgs.vimPlugins.nvim-treesitter.withAllGrammars;
