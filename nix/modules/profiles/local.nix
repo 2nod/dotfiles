@@ -57,6 +57,8 @@ let
       extraModules = [
         {
           dotfiles.homeAutoSwitch.enable = true;
+          # auto-switch は配布のみ。/etc への反映は常駐機で明示的に実行する。
+          home.file.".local/bin/omarchy-apply-always-on".source = "${../home/omarchy-always-on}/apply.sh";
           dotfiles.ssh.agentHosts = {
             selfHost = hostName;
             hosts = agentHosts;
