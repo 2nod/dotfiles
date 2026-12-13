@@ -17,8 +17,8 @@ in
 
     ${lib.optionalString desktopEnabled ''
       link_force "${dotfilesDir}/wezterm" "${configHome}/wezterm"
-      link_force "${dotfilesDir}/karabiner" "${configHome}/karabiner"
     ''}
+    link_force "${dotfilesDir}/karabiner" "${configHome}/karabiner"
     link_force "${dotfilesDir}/efm-langserver" "${configHome}/efm-langserver"
     link_force "${dotfilesDir}/fish" "${configHome}/fish"
     link_force "${dotfilesDir}/zsh/zshenv" "${homeDir}/.zshenv"

@@ -27,9 +27,9 @@ in
     ./dev/delta.nix
     ./dev/lazygit
     ./dev/colima.nix
+    ./desktop/ghostty.nix
   ]
   ++ lib.optionals desktopEnabled [
-    ./desktop/ghostty.nix
     ./desktop/cmux.nix
     ./desktop/swiftbar.nix
     ./desktop/ice.nix
