@@ -7,6 +7,9 @@
 }:
 let
   isOmarchy = profile.omarchy or false;
+  githubAuthOp = config.dotfiles.githubAuth.onePassword;
+  useGhCredentialHelper = isOmarchy || githubAuthOp.enable;
+  ghCredentialBin = if githubAuthOp.enable then "${githubAuthOp.wrappedGh}/bin/gh" else "gh";
   user = helpers.mkUser config profile;
   aliasesFile = ./aliases;
 in
@@ -33,13 +36,15 @@ in
         enabled = true;
         autoupdate = true;
       };
+    }
+    // lib.optionalAttrs useGhCredentialHelper {
       credential."https://github.com".helper = [
         ""
-        "!gh auth git-credential"
+        "!${ghCredentialBin} auth git-credential"
       ];
       credential."https://gist.github.com".helper = [
         ""
-        "!gh auth git-credential"
+        "!${ghCredentialBin} auth git-credential"
       ];
     };
     includes = [

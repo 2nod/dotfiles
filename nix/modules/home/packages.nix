@@ -20,7 +20,6 @@ in
     pkgs.elan
     pkgs.eza
     pkgs.fzf
-    pkgs.gh
     pkgs.ghq
     pkgs.git-worktreeinclude
     pkgs.lazygit
