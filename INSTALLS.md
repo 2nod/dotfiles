@@ -149,7 +149,7 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
      ```sh
      gh auth logout -h github.com
      ```
-   - `agent-host-darwin` に GitHub 登録済みの SSH 鍵（`~/.ssh/github`）がある場合、GitHub の「SSH and GPG keys」で会社 org 向けの SSO 認可（Authorize）が付いていないことも確認する。
+   - **GitHub 登録済みの SSH 鍵を常駐機に残さない**: GitHub のユーザー SSH 鍵は fine-grained PAT のようにレポ・org を絞れず、SAML SSO 非強制の org を含めアカウントの全レポに到達できてしまうため、常駐機の SSH 鍵（例: `~/.ssh/id_ed25519_darwin_agent` / `~/.ssh/id_ed25519_omarchy_agent`）は常駐機ピア間専用（GitHub 未登録）に分離する。GitHub 向けの `git@github.com:` 等は [programs/dev/git/default.nix](nix/modules/home/programs/dev/git/default.nix) の `url."https://github.com/".insteadOf` により自動で HTTPS（fine-grained PAT）へ統一される。
 
 ### 切り替え後の検証
 
@@ -166,14 +166,51 @@ gh api "orgs/<COMPANY_ORG>/repos"                         # 404 / 403 または�
 gh repo view "<COMPANY_ORG>/<COMPANY_REPO>"               # 失敗（Could not resolve / 404）
 git ls-remote "https://github.com/<COMPANY_ORG>/<COMPANY_REPO>.git"  # 認証失敗
 
-# 4. 対象外の個人プライベートレポにも届かないこと（任意）
+# 4. SSH 経路で GitHub に認証できないこと（GitHub 登録済み SSH 鍵が残っていないこと）
+ssh -T git@github.com                                     # Permission denied (publickey)
+
+# 5. 対象外の個人プライベートレポにも届かないこと（任意）
 gh repo view "2nod/<UNSELECTED_PRIVATE_REPO>"             # 失敗（404）
 ```
 
-### PAT ローテーション・補助コマンド
+### ローテーション手順・補助コマンド
 
-- 期限更新時は 1Password の `op://Agent-Hosts/github-agent-pat/token` を新しい `github_pat_...` に差し替えるだけで、各常駐機は最大 1 時間以内に自動追従します。即時反映したい場合は各機で `gh-auth-refresh` を実行します。
-- `gh` 以外のコマンドへ一時的に `GH_TOKEN` を渡したい場合は `gh-with-token <command> [args...]` を使います（シェル環境へ常駐エクスポートしません）。
+#### 1. GitHub fine-grained PAT の定期更新（通常のローテーション）
+
+各常駐機へのファイル配布や `switch` は不要で、1Password の 1 箇所を差し替えるだけです。
+
+1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens で対象 PAT を **Regenerate token**（同じレポ・権限を引き継いで期限延長）または新規発行する。
+2. 1Password の `Agent-Hosts` Vault → `github-agent-pat` 項目の **`token` フィールド**（`op://Agent-Hosts/github-agent-pat/token`）を新しい `github_pat_...` に更新する。
+3. 各常駐機はキャッシュ TTL（1 時間）以内に自動追従する。即時反映したい場合は各機で次を実行する:
+   ```sh
+   gh-auth-refresh
+   ```
+4. 新規発行した場合は、各機で `gh auth status` が通ることを確認したうえで GitHub 側の旧 PAT を削除（Delete）する。
+
+> レポ追加・権限変更のみであれば PAT 文字列は変わらないため、GitHub 側の設定変更のみで即時反映されます（1Password の更新は不要）。
+
+#### 2. 1Password Service Account トークンの更新・常駐機増設
+
+Service Account トークン（`ops_...`）を漏洩対応等でローテーションする場合は次の手順で差し替えます（新規常駐機を増設するだけなら手順 2〜3 のみで `Personal` Vault に控えた既存トークンを配置）。
+
+1. 新しい Service Account を `Agent-Hosts` Vault のみ Read-only 権限で作成し、表示された `ops_...` トークンを `Personal` Vault に控える（`Agent-Hosts` Vault には入れない）:
+   ```sh
+   op service-account create "agent-hosts-github-v2" --vault "Agent-Hosts:read_items"
+   ```
+2. 各常駐機（`darwin-01`・`omarchy-01`）のトークンファイルをシェル履歴に残らない形で差し替える:
+   ```sh
+   install -d -m 700 ~/.config/agent-host
+   umask 077
+   read -rs OP_SA_TOKEN && printf '%s\n' "$OP_SA_TOKEN" > ~/.config/agent-host/op-service-account-token && unset OP_SA_TOKEN
+   chmod 600 ~/.config/agent-host/op-service-account-token
+   ```
+3. 各機で `gh-auth-refresh` を実行して取得成功を確認する。
+4. 1Password.com → Developer → Service Accounts から旧 Service Account を削除（Revoke）する。
+
+#### 3. 補助コマンド
+
+- `gh-auth-refresh`: ローカルのトークンキャッシュを破棄して 1Password から即時再取得する。
+- `gh-with-token <command> [args...]`: `gh` 以外のコマンドへ一時的に `GH_TOKEN` を渡して実行する（シェル環境へ常駐エクスポートしない）。
 
 ## 初回の手動設定
 
