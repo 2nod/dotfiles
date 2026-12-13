@@ -47,6 +47,12 @@
         };
       }
     ];
+
+    configOverrides = _: {
+      dotfiles.ssh.authorizedKeys = [
+        (import ./ssh-keys.nix).museAgent
+      ];
+    };
   };
 
   "agent-host-omarchy" = {
@@ -61,6 +67,9 @@
     extraModules = [
       {
         dotfiles.homeAutoSwitch.enable = true;
+        dotfiles.ssh.authorizedKeys = [
+          (import ./ssh-keys.nix).museAgent
+        ];
       }
     ];
   };
