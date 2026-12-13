@@ -71,6 +71,14 @@ Colima の起動は launchd が管理します。プロファイルで `vmType =
 
 `dotfiles.security.sshHardening.tailscaleOnly` は既定で `false` です。Tailnet 経由での接続を確認してから `true` にすると、送信元が [Tailscale のアドレス範囲](https://tailscale.com/docs/reference/reserved-ip-addresses)（`100.64.0.0/10`、`fd7a:115c:a1e0::/48`）の外にある接続を拒否します。LAN や localhost からの直接接続も対象です。送信元 IP だけでは Tailnet への所属を判定できないため、Tailscale 側のアクセス制御も維持してください。
 
+## 専用常駐機のファイアウォール（`agent-host-darwin`）
+
+`dotfiles.security.firewall.enable` で macOS のアプリケーションファイアウォールを有効にします。受信接続の一括拒否はオフにし、内蔵ソフトウェアと署名済みアプリの受信を自動で許可します。`dotfiles.security.firewall.enableStealthMode` は既定で `true` です。
+
+反映後は「システム設定 → ネットワーク → ファイアウォール」で設定を確認し、SSH の新規接続、Colima 内のコンテナからの名前解決、Orca と Tailscale の通信を確認してください。
+
+AirPlay レシーバーは手動で管理します。常駐機で受信しない場合は「システム設定 → 一般 → AirDrop および連係（または AirDrop と Handoff）→ AirPlay レシーバー」をオフにしてください。ファイアウォールを有効にしても、AirPlay や Colima の DNS の待ち受け自体は停止しません。
+
 ## 初回の手動設定
 
 | 対象 | 行うこと |
