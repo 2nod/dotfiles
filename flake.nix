@@ -18,16 +18,6 @@
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    brew-nix = {
-      url = "github:BatteredBunny/brew-nix";
-      inputs.brew-api.follows = "brew-api";
-      inputs.nix-darwin.follows = "nix-darwin";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    brew-api = {
-      url = "github:BatteredBunny/brew-api";
-      flake = false;
-    };
     llm-agents.url = "github:numtide/llm-agents.nix";
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
@@ -44,7 +34,6 @@
       self,
       nix-darwin,
       nixpkgs,
-      brew-nix,
       home-manager,
       llm-agents,
       agent-skills,
@@ -182,7 +171,6 @@
                 })
               ];
             }
-            brew-nix.darwinModules.default
             ./nix/modules/darwin/system.nix
             home-manager.darwinModules.home-manager
             (lib.optionalAttrs (hostName != null) {
@@ -195,7 +183,7 @@
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 extraSpecialArgs = {
-                  inherit user;
+                  inherit user dotfilesDir;
                   hostSystem = system;
                   profile = profileData;
                   inherit profileName;
@@ -211,16 +199,7 @@
                   {
                     imports = [
                       agent-skills.homeManagerModules.default
-                      (import ./nix/modules/home {
-                        inherit
-                          pkgs
-                          config
-                          lib
-                          profile
-                          ;
-                        inherit dotfilesDir local-skills;
-                      })
-                      ./nix/modules/darwin
+                      ./nix/modules/home
                     ]
                     # プロファイル固有の設定オーバーライドをモジュールとして追加
                     ++ (

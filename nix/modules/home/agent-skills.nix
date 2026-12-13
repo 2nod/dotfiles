@@ -4,13 +4,10 @@
 # Authoring lives in .agents/skills; third-party skills in .agents/installed-skills.
 # agent-skills-nix bundles both and deploys to each agent's runtime skills directory.
 {
-  local-skills,
-  ...
-}:
-{
   config,
   pkgs,
   lib,
+  local-skills,
   ...
 }:
 let

@@ -1,23 +1,27 @@
-# my persona karabiner config
+# Karabiner の設定
 
-My personal karabiner config built with [karabiner.ts](https://github.com/evan-liu/karabiner.ts)
+TypeScript から Karabiner-Elements の `Default profile` を生成します。Home Manager がこのディレクトリを `~/.config/karabiner` へリンクします。
 
-## 編集場所
+## 編集するファイル
 
-- ルール本体: `karabiner.ts`
-- デバイス条件: `devices.ts`
-- 補助関数: `utils.ts`
+| ファイル | 役割 |
+| --- | --- |
+| [karabiner.ts](karabiner.ts) | キー変換ルール。Caps Lock / Ctrl / Esc、入力切替、アプリ別 Enter など |
+| [devices.ts](devices.ts) | キーボードの識別と適用条件 |
+| [utils.ts](utils.ts) | アプリ識別子の取得などの補助処理 |
+| [deno.json](deno.json) / [deno.lock](deno.lock) | ビルドタスクと依存 |
+| [karabiner.json](karabiner.json) | Karabiner が読む設定 |
 
-変更後は `deno task build` を実行して `karabiner.json` を更新します。
+## 生成する
 
-## Build
+リポジトリのルートから実行します。
 
-```bash
-deno task build
+```sh
+cd karabiner
+deno task build       # 1 回生成
+deno task watch       # 編集を監視して再生成
 ```
 
-or watch build
+生成処理は `writeToProfile("Default profile", ...)` で実際の Karabiner 設定へ書き込みます。Home Manager のリンクが有効なら作業ツリーの `karabiner.json` にも反映されるため、変更前に設定を退避し、生成後は `git diff -- karabiner.json` を確認してください。Nix の再ビルドは不要です。
 
-```bash
-deno task watch
-```
+アプリ本体とログイン時の起動は [darwin/system.nix](../nix/modules/darwin/system.nix)、設定ディレクトリのリンクは [home/dotfiles.nix](../nix/modules/home/dotfiles.nix) が管理します。

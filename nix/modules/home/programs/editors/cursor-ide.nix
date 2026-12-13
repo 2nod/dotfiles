@@ -1,9 +1,14 @@
-{ config, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  helpers,
+  ...
+}:
 let
+  jsonFormat = pkgs.formats.json { };
   nvimBin = "/etc/profiles/per-user/${config.home.username}/bin/nvim";
   nvimInit = "${config.home.homeDirectory}/.config/nvim/init.lua";
-in
-{
   userSettings = {
     "editor.minimap.enabled" = false;
     "diffEditor.renderSideBySide" = false;
@@ -75,4 +80,18 @@ in
       "when" = "neovim.mode == normal && editorTextFocus";
     }
   ];
+  cursorUserDir =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "${config.home.homeDirectory}/Library/Application Support/Cursor/User"
+    else
+      "${config.xdg.configHome}/Cursor/User";
+  cursorSettings = jsonFormat.generate "cursor-settings.json" userSettings;
+  cursorKeybindings = jsonFormat.generate "cursor-keybindings.json" keybindings;
+in
+{
+  home.activation.linkCursorIdeConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    ${helpers.activation.mkLinkForce}
+    link_force "${cursorSettings}" "${cursorUserDir}/settings.json"
+    link_force "${cursorKeybindings}" "${cursorUserDir}/keybindings.json"
+  '';
 }

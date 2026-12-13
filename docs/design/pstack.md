@@ -1,30 +1,52 @@
-# pstack
+# pstack の取得と配布
 
-Home Manager は activation のたびに公式の [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack) の `main` を取得し、その `pstack/` を全環境へ配布する。version・commit・内容ハッシュは固定しない。取得と配布前の加工は `nix/modules/home/programs/pstack.nix` で共通管理する。ライセンスは MIT。
+Home Manager の activation は [agents/pstack.nix](../../nix/modules/home/programs/agents/pstack.nix) で上流の `cursor/plugins` の main を取得し、各エージェントへ配布します。pstack は flake.lock で固定せず、switch のたびに更新します。
 
-`statechart` などの追加skillも、pstackの更新とともに配布する。
+## 更新の流れ
 
-| 実行環境 | 配布方式と配置先 |
+1. Git の bare cache に上流 main を取得する。
+2. 一時ディレクトリで native plugin 用・portable 用・Cursor 用の配布物を作る。
+3. `${XDG_DATA_HOME:-$HOME/.local/share}/pstack` の `marketplace` / `portable` / `cursor` へ同期する。
+4. 各エージェントのモジュールが登録・リンク・コピーする。
+
+取得に失敗した場合は、既存の配布内容を残して activation が失敗します。更新には GitHub への接続が必要です。反映後は新しいセッションを開きます。
+
+## 配布先
+
+| 環境 | 方式・対象 |
 | --- | --- |
-| Codex | native plugin、`~/.codex` |
-| OrcaのCodex | activation時に存在する `~/Library/Application Support/orca/codex-accounts/*/home` へnative pluginを登録 |
-| Claude Code | native plugin、`~/.config/claude` |
-| Pi | `~/.pi/agent/skills/pstack` へ更新可能なskillsをリンク |
-| OpenCode | `~/.config/opencode/skills/pstack` へ更新可能なskillsをリンク。tool・agentの追加は行わない |
-| Cursor | `~/.cursor/plugins/local/pstack` へ専用版の実ファイルをコピー |
+| Codex | `~/.codex` へ native plugin を登録 |
+| Orca の Codex | activation 時に存在する `~/Library/Application Support/orca/codex-accounts/*/home` へ登録 |
+| Claude Code | `~/.config/claude` へ native plugin を登録 |
+| Pi | `~/.pi/agent/skills/pstack` から portable 版を参照 |
+| OpenCode | `~/.config/opencode/skills/pstack` から portable 版を参照 |
+| Cursor | `~/.cursor/plugins/local/pstack` へ Cursor 用の実ファイルをコピー |
 
-取得した内容は `${XDG_DATA_HOME:-$HOME/.local/share}/pstack` に置く。`marketplace` はnative plugin用、`portable` はPi・OpenCode用、`cursor` はCursor用の配布元となる。native pluginには公式の `plugin.json` をもとに登録用manifestを生成し、skill本文は変更しない。登録済みpluginを引き継ぐため、ローカルmarketplaceの識別子は `pstack-claude` を維持する。native pluginの配布版は上流versionに `-dotfiles.<取得commitの短縮形>` を付ける。同じ上流versionのまま内容が更新されても、Codex・Claude Codeのcacheを更新できる。
+配布処理の正本は [agents/](../../nix/modules/home/programs/agents) の各モジュールです。任意の独自 `CODEX_HOME` / `PI_CODING_AGENT_DIR` は自動配布の対象外です。Orca の新規アカウントは次回の switch で対象になります。
 
-`nix run .#switch -- <profile>` で最新版を取得・反映した後、新しいセッションで個別skillを指定する。更新にはGitHubへの接続が必要で、取得に失敗した場合は既存の配布内容を保持してactivationを失敗させる。たとえば「pstackのinterrogateでこの差分をレビューして」と依頼する。Codex・Claude Code・Cursorでは実行時カタログのplugin名を含む名称を使う。Pi・OpenCodeでは `pstack-interrogate` のように接頭辞を付ける。両環境向けには名前の衝突を避けるためfrontmatterの `name` だけを変更し、本文と相対パスを保持する。
+## 配布時に加工するもの
 
-公式版にはPi専用extensionがないため、fork由来のextensionは配布しない。PiとOpenCodeはskillの検出までを導入範囲とし、委譲・複数モデルの実行は未検証。公式skill中のCursor用tool名・model名は、現在の環境と既存のモデルsheetへ対応付ける指示をglobalのAGENTS.mdに置く。Claude Codeは同梱の公式adapter `docs/harness/claude-code.md` を読み、Codexはセッションで利用できるtoolへ対応付ける。既存のPi package一覧は変更しない。
+| 配布物 | 加工と理由 |
+| --- | --- |
+| Native plugin | 上流 manifest から Codex / Claude 用の登録情報を生成。既存登録を引き継ぐため marketplace 名 `pstack-claude` を維持 |
+| Native plugin の version | `-dotfiles.<commit短縮形>` を付け、上流 version が据え置きでもキャッシュを更新 |
+| Portable 版 | skill の frontmatter の name に `pstack-` を付け、名前の衝突を避ける。本文と相対パスは保持 |
+| Cursor 版 | 上流の pstack を実ディレクトリへ同期。`.dotfiles-managed` のない既存ディレクトリや symlink は上書きせず失敗 |
 
-Cursorは外部symlinkのpluginを読み込まないため、activationで内容を比較してコピーする。同期対象は `.dotfiles-managed` がある専用ディレクトリに限り、未管理の既存pluginやsymlinkは上書きせずエラーにする。反映にはCursorの再起動またはReload Windowが必要。Enterpriseのlocal plugin制限や、同名のmarketplace版がある場合の優先順位は[Cursorの仕様](https://prod.cursor.com/docs/plugins#test-plugins-locally)に従う。
+Cursor への反映後は再起動または Reload Window を行います。Pi / OpenCode の導入範囲は skill の検出までで、委譲・複数モデルの実行は未検証です。fork 由来の Pi extension や SessionStart hook はこの構成で追加しません。
 
-公式版はSessionStart hookを登録しない。通常のskill選択には各エージェントの既存指示を適用する。fork専用の `session hook` 設定は公式版では使用しない。
+## モデル設定と呼び出し
 
-`pstack-models.md` は初回だけ初期値をコピーし、再activationでは既存の内容を保持する。Codexは単独処理がgpt-6.1-sol、強い判断がgpt-6-astra、比較・レビューがgpt-6-astraとgpt-6-sol、effortはhigh。Claude Codeは単独処理がopus、比較・レビューがopusとsonnet、effortはsession（親セッションを継承）を初期値とする。
+`pstack-models.md` は初回だけ配置し、以後はローカルで編集した内容を保持します。モデル名の一覧はこの文書へ複製しません。
 
-モデル設定の正本は、Codexが `${CODEX_HOME:-$HOME/.codex}/pstack-models.md`、Claude Codeが `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/pstack-models.md`、Piが `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/pstack-models.md`。各AGENTS.md／CLAUDE.mdがこのsheetを読む。公式skillやClaude Code adapterに記載されたモデルの保存先より、この既存sheetを優先する。OpenCodeのsheetは作成済みの場合だけAGENTS.mdの指示で読む。Cursorは公式の `setup-pstack` を使う。
+| 環境 | 実行時の設定 | 初期値の正本 |
+| --- | --- | --- |
+| Codex / Orca | 各 Codex home の `pstack-models.md` | [codex/pstack-models.md](../../codex/pstack-models.md) |
+| Claude Code | `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/pstack-models.md` | [claude/pstack-models.md](../../claude/pstack-models.md) |
+| Pi | `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/pstack-models.md` | [claude/pstack-models.md](../../claude/pstack-models.md) |
+| OpenCode | 作成済みの sheet があれば指示に従って読む | 自動配置しない |
+| Cursor | 公式の `setup-pstack` で設定 | この構成では sheet を配布しない |
 
-Orcaのアカウントhomeではplugin登録と初期sheetだけを追加し、認証情報と既存設定は保持する。AGENTS.mdはOrcaが用意する共通指示へのリンクを使う。独自のAGENTS.mdを使う場合は、そのhomeのsheetを読む指示を用意する。activation後に作ったアカウントは、次のswitchで対象になる。これ以外の独自CODEX_HOME・PI_CODING_AGENT_DIRへの配布は手動で行う。
+Codex / Claude / Cursor では実行時カタログの skill 名を使います。Pi / OpenCode は `pstack-interrogate` のように接頭辞付きの名前を使います。公式 skill 内の Cursor 用 tool・model 名は、各環境で使える機能とモデル sheet に対応付けます。
+
+Orca では既存設定・認証情報を保持し、plugin 登録と初期 sheet を追加します。独自の AGENTS.md を使う場合は、そのアカウント home の sheet を読む指示も用意します。

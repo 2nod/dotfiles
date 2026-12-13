@@ -5,6 +5,6 @@ in
 {
   xdg.configFile = {
     "opencode/skills/pstack".source = config.lib.file.mkOutOfStoreSymlink "${pstack}/skills";
-    "opencode/AGENTS.md".source = ../../../../opencode/AGENTS.md;
+    "opencode/AGENTS.md".source = ../../../../../opencode/AGENTS.md;
   };
 }

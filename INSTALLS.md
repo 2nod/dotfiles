@@ -1,278 +1,69 @@
-# What This Repo Installs
+# 配置と適用のルール
 
-このリポジトリで `nix run .#switch -- <profile>` を実行したときに入るものを、役割ごとに列挙します。
+`switch` はシステム設定、パッケージ、ユーザー設定をまとめて反映します。インストール対象の正本は Nix モジュールです。ここでは配置方法と、既存データに影響する操作を説明します。
 
-## 注意
+## パッケージの管理先
 
-- `link_force` は既存のファイルやディレクトリを削除してから symlink を張ります。
-- Homebrew 7 互換の `--force-cleanup` が有効なので、`homebrew.brews` / `homebrew.casks` から外した formula/cask は削除対象になります。
-- 初回適用前に、少なくとも次のファイルはバックアップ対象として確認してください。
-  - `~/.zshenv`
-  - `~/.zshrc`
-  - `~/.bash_profile`
-  - `~/.bashrc`
-  - `~/.config/wezterm`
-  - `~/.config/karabiner`
-  - `~/.config/efm-langserver`
-  - `~/.config/fish`
-  - `~/.config/git/hooks/pre-push`
-  - `~/.config/claude/settings.json`
-  - `~/.config/cmux/settings.json`
-  - `~/.config/nvim`
-  - `~/Library/Application Support/Code/User/settings.json`
-  - `~/Library/Application Support/Code/User/keybindings.json`
-  - `~/Library/Application Support/Cursor/User/settings.json`
-  - `~/Library/Application Support/Cursor/User/keybindings.json`
-  - `~/.codex/AGENTS.md`
-- `~/.config/codex` (symlink to `~/.codex`)
+| 対象 | 正本 | 更新方法 |
+| --- | --- | --- |
+| 共通 CLI | [home/packages.nix](nix/modules/home/packages.nix) | flake.lock の更新と switch |
+| ツール固有の CLI・拡張 | [home/programs/](nix/modules/home/programs) の用途別モジュール | flake.lock の更新と switch |
+| Homebrew formula/cask | [darwin/system.nix](nix/modules/darwin/system.nix) の `homebrew` | switch 時の Homebrew 更新 |
+| pstack | [agents/pstack.nix](nix/modules/home/programs/agents/pstack.nix) | activation 時に上流 main を取得 |
 
-## System
+GUI アプリは主に Homebrew で `/Applications` に配置します。Nix で管理するパッケージもあるため、一覧は設定から確認します。次は personal の評価結果です。
 
-`nix-darwin` 側で適用されるもの。
+```sh
+nix eval --json .#darwinConfigurations.personal.config.home-manager.users.tsuno.home.packages --apply 'map (p: p.name)'
+nix eval --json .#darwinConfigurations.personal.config.homebrew.brews
+nix eval --json .#darwinConfigurations.personal.config.homebrew.casks
+```
 
-- `brew-nix.enable = true`
-- `homebrew.enable = true`
-- `homebrew.onActivation.cleanup = "none"`（Homebrew 7 の廃止済み `--cleanup` を出さない）
-- `homebrew.onActivation.autoUpdate = true`
-- `homebrew.onActivation.extraFlags = [ "--force-cleanup" ]`
-- `homebrew.casks`
-  - `alt-tab`
-  - `anki`
-  - `arc`
-  - `bitwarden`
-  - `claude`
-  - `codex-app`
-  - `cmux`
-  - `cursor`
-  - `cursor-cli`
-  - `discord`
-  - `ghostty`
-  - `google-chrome`
-  - `grok-bot`
-  - `jordanbaird-ice`
-  - `karabiner-elements`
-  - `nani`
-  - `notion`
-  - `obsidian`
-  - `raycast`
-  - `slack`
-  - `stats`
-  - `swiftbar`
-  - `visual-studio-code`
-  - `zoom`
-- `nix.enable = false`
-- `nixpkgs.config.allowUnfree = true`
-- `users.users.${user}`
-  - home: `/Users/${user}`
-  - shell: `fish`
-  - `ignoreShellProgramCheck = true`
-- `system.primaryUser = user`
-- `launchd.user.agents`
-  - `colima`
-  - `karabiner-elements`
-  - `bitwarden`
-  - アプリ自身にログイン登録の仕組みが無いものだけを置く。AltTab / Raycast /
-    Ice / SwiftBar / Stats は `LaunchAtLogin` (SMAppService) で BTM に登録する
-    ため、nix からは宣言できない。新しいマシンではアプリの設定画面で ON にする
-  - `open` を使う agent に `KeepAlive` は付けない（監視対象が `open` であって
-    アプリ本体ではないため無意味で、アプリ不在時だけ再試行ループになる）
-- `fonts.packages`
-  - `udev-gothic`
-  - `udev-gothic-nf`
-- `system.defaults`
-  - Dock
-  - Finder
-  - `NSGlobalDomain`
-  - screenshot settings
-  - trackpad settings
-  - custom symbolic hotkeys / multitouch settings
-- `environment.shells = [ pkgs.fish ]`
-- login shell change via `chsh -s ... fish` only when current shell is not already fish
-- Rosetta 2 install only when enabled by profile and not already installed
-- `system.configurationRevision`
-- `system.stateVersion = 6`
-- `nixpkgs.hostPlatform`
-- optional `networking.hostName` / `computerName` / `localHostName` when `hostName` is set in a profile
+別のユーザー名・プロファイルでは属性パスを置き換えます。Homebrew の追加記述は `homebrew.extraConfig` も確認してください。
 
-## Home Manager
+## 設定の配置方法
 
-`home-manager` 側で適用されるもの。
+| 方法 | 主な対象と配置先 | 編集する場所 |
+| --- | --- | --- |
+| 作業ツリーへのリンク | `~/.config/fish`、`nvim`、`wezterm`、`karabiner`、mise、starship、herdr、シェルの rc | リポジトリ内の各設定ファイル |
+| Nix が生成する設定 | Git、lazygit、cmux、Ghostty、Cursor の settings・keybindings | 各用途別 Nix モジュール |
+| activation で生成・コピー | `~/.codex/config.toml`、Codex の rules、`~/.config/claude/settings.json` | [agents/](nix/modules/home/programs/agents) と [codex/rules/](codex/rules) |
+| アプリが保持する状態 | 認証、履歴、Pi の packages、メニューバーの配置 | アプリ自身の設定・操作 |
 
-- `home.stateVersion = "24.11"`
-- `programs.home-manager.enable = true`
-- `home.packages` (`nix/modules/home/packages.nix`)
-  - `bat`
-  - `bun`
-  - `mise`
-  - `deno`
-  - `elan`: `lean` / `lake` などのプロキシを提供。Lean本体のバージョンは各プロジェクトの `lean-toolchain` で指定。
-  - `eza`
-  - `fzf`
-  - `gh`
-  - `ghq`
-  - `lazygit`
-  - `colima`: `nixpkgs-unstable` 版（lima 2.x）を overlay で差し替え。stable 版が wrap する lima 1.2.2 は Rosetta 設定を読めない。
-  - `docker_29`
-  - `lazydocker`
-  - `google-cloud-sdk`
-  - `pnpm`
-  - `spotify`
-  - `starship`
-  - `ripgrep`
-  - `roots`
-  - `terraform`
-  - `pyright`
-  - `ruff`
-  - `uv`
-  - `wezterm`
-  - `wrangler`: Cloudflare CLI。認証は `wrangler login` で別途設定し、tokenやsecretはGitへ保存しない。
-  - `yazi`
-  - `zoxide`
-- ツール固有のパッケージは `nix/modules/home/programs/<tool>/` 側で入る
-  - `ai-tools.nix`: `cursor-agent` / `opencode` / `pi`
-  - `claude-code/`: `claude-code`
-  - `codex.nix`: `codex`
-  - `neovim.nix`: `efm-langserver` / `hadolint` / `oxfmt` / `oxlint` / `telescope-fzf-native-nvim` / `typescript-go`
-- `programs.git`
-- `programs.git.settings.core.hooksPath`
-- `programs.git` の pre-push hook で allowlist 以外の `main` / `master` への直接 push を拒否
-- `programs.direnv`
-- `programs.neovim`
-- `programs.fish`
-- `programs.delta`
-- `programs.lazygit`
-- `programs.vscode`
-  - `vscode.nix` の `home.file` で `leanprover.lean4` と、その依存拡張 `tamasfe.even-better-toml` をNix管理
-  - VS Code本体は既存のHomebrew caskを使用。他の手動インストール済み拡張は保持
-- `programs.cursor` / `cursor-ide.nix`
-- `programs.codex`
-  - Chrome DevTools MCP（既存 Chrome への `--autoConnect`、WebMCP ツールを有効化、Nix の Node.js で実行）。接続時は Chrome 側の remote debugging 許可が必要。
-- `programs.cmux`
-- `claude-code/`
-- `ghostty.nix`
-- `colima.nix`
-- `herdr.nix`
-- `pi.nix`
-- `starship.nix`
-- `ai-tools.nix`
-- `swiftbar.nix`
-  - `targets.darwin.defaults."com.ameba.SwiftBar".PluginDirectory` を `~/dotfiles/swiftbar/plugins` に固定
-  - plugin 本体は `swiftbar/plugins/` にコミットした実ファイル（`colima.30s.sh`）
-- `ice.nix`
-  - `targets.darwin.defaults."com.jordanbaird.Ice"` に Ice の挙動スカラ値を宣言
-  - アイコンの仕分けは各アプリの `NSStatusItem Preferred Position` に入るため宣言対象外
-- `stats.nix`
-  - `targets.darwin.defaults."eu.exelban.Stats".CombinedModules` のみ宣言
-  - ウィジェット構成は Stats 自身が同じドメインに書くため、意図的に広げていない
+作業ツリーへのリンク先を編集すると、リポジトリの内容も変わります。生成された設定を直接編集しても、次回の switch で戻ります。共通リンクは [dotfiles.nix](nix/modules/home/dotfiles.nix)、個別リンクは各モジュールを確認してください。
 
-## Generated Files
+## 適用前に確認すること
 
-Home Manager の activation で生成・差し替えされるもの。
+- `link_force` は既存ファイルやディレクトリを削除してからリンクを張ります。共通 dotfiles、Neovim、Cursor の settings・keybindings、Ghostty の macOS 側設定が対象です。初回は手元の設定を別の場所へ退避します。
+- Homebrew は `--force-cleanup` を指定しています。宣言から外れた formula/cask は削除対象です。Brewfile は nix-darwin が生成するため、このリポジトリでは手動の `brew bundle` と併用しません。
+- pstack は switch 時にネットワークへ接続して更新します。取得失敗時の扱いと配布先は [pstack の設計](docs/design/pstack.md) を参照してください。
 
-- `~/.config/wezterm`
-- `~/.config/karabiner`
-- `~/.config/efm-langserver`
-- `~/.config/fish`
-- `~/.config/git/hooks/pre-push`
-- `~/.config/git/hooks/pre-push.allowlist`
-- `~/.zshenv`
-- `~/.zshrc`
-- `~/.bash_profile`
-- `~/.bashrc`
-- `~/.config/claude/settings.json`
-- `~/.config/cmux/settings.json`
-- `~/.config/git/config` and other Home Manager managed files
-- `~/Library/Application Support/Code/User/settings.json`
-- `~/Library/Application Support/Code/User/keybindings.json`
-- `~/.vscode/extensions/leanprover.lean4`
-- `~/.vscode/extensions/tamasfe.even-better-toml`
-- `~/Library/Application Support/Cursor/User/settings.json`
-- `~/Library/Application Support/Cursor/User/keybindings.json`
-- `~/.config/lazygit/config.yml`
-- `~/.codex/AGENTS.md`
-- `~/.config/codex` (symlink to `~/.codex`)
-- `~/.config/claude/CLAUDE.md`
-- `~/.config/ghostty/config` と `~/Library/Application Support/com.mitchellh.ghostty/config`
-- `~/.config/herdr/config.toml`
-- `~/.config/starship.toml`
-- `~/.pi/agent/system-append.md` / `~/.pi/agent/model-router.json`
-- agent skills (`nix/modules/home/agent-skills.nix`)
-  - `~/.agents/skills`
-  - `~/.config/claude/skills/dotfiles-shared-skills`
-  - `~/.gemini/config/skills`（Antigravity CLI / App。カテゴリ階層を平坦化）
-  - ローカル Cursor は `~/.agents/skills` を共用する。
+Git の `core.hooksPath` も Home Manager が設定します。[pre-push](nix/modules/home/programs/dev/git/pre-push) は allowlist 以外での main / master への直接 push を拒否します。既存の個人用 hook がある場合は、[Git モジュール](nix/modules/home/programs/dev/git/default.nix) と合わせて確認してください。
 
-## agmsg
+## 利用ログの手動収集
 
-[agmsg](https://github.com/fujibee/agmsg) は CLI AI agent 間の messaging を SQLite で行うツールです。
-この repo は導入の土台だけを宣言し、engine 本体と DB は初回起動時に agmsg 自身が作ります。
+`~/.local/bin/agent-observability-*` を配置します。launchd による定期収集は登録しません。必要なときに `agent-observability-collect --once` を実行します。レポートなどの使い方は [agent-observability/README.md](agent-observability/README.md) を参照してください。
 
-- `nix/modules/home/programs/claude-code/default.nix`
-  - marketplace `fujibee-agmsg` を登録し、plugin `agmsg@fujibee-agmsg` を有効化
-- `nix/modules/home/agent-skills.nix`
-  - `excludePatterns` に `/agmsg` を追加。
-    `~/.agents/skills` は `rsync -a --delete` で同期されるため、除外しないと activation のたびに DB ごと消えます。
-- `nix/modules/home/programs/codex.nix`
-  - `model = "gpt-6-astra"` を新規taskの既定modelとする。
-  - `sandbox_mode = "workspace-write"` と `approvals_reviewer = "auto_review"` により、task の workspace 内編集は人の承認待ちにせず、sandbox 外の操作だけを自動審査へ送る。
-  - `sandbox_workspace_write.writable_roots` に `~/.agents/skills/agmsg/{db,teams,run}` を追加。
-    agmsg の installer も同じ設定を書きますが、`config.toml` は activation で毎回上書きされるためここで宣言します。
+SwiftBar は Colima の状態表示に使うため維持します。プラグインの配置先は [desktop/swiftbar.nix](nix/modules/home/programs/desktop/swiftbar.nix)、Colima の表示スクリプトは [colima.30s.sh](swiftbar/plugins/colima.30s.sh) です。
 
-初回だけ、Claude Code で `/agmsg` を実行して bootstrap と team 登録を行ってください。
-engine は `~/.agents/skills/agmsg/` に作られ、以降は switch しても残ります。
+## システム側の例外
 
-## link_force
+Nix デーモンは Determinate Nix が管理し、nix-darwin は `nix.enable = false` としています。numtide のキャッシュ設定は `system.nix` が `/etc/nix/nix.custom.conf` へ書き込みます。
 
-`link_force` は既存ファイルを消してから symlink を張ります。
+Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の formula/cask は activation で更新します。この区別の設定も `system.nix` が Homebrew の `brew.env` へ書き込みます。
 
-- `nix/modules/home/dotfiles.nix`
-  - `wezterm`
-  - `karabiner`
-  - `efm-langserver`
-  - `fish`
-  - `zsh/zshenv`
-  - `zsh/zshrc`
-  - `bash/.bash_profile`
-  - `bash/.bashrc`
-- `nix/modules/home/programs/neovim.nix`
-  - `~/.config/nvim`
-- `nix/modules/home/programs/vscode.nix`
-  - `~/Library/Application Support/Code/User/settings.json`
-  - `~/Library/Application Support/Code/User/keybindings.json`
-- `nix/modules/home/programs/cursor-ide.nix`
-  - `~/Library/Application Support/Cursor/User/settings.json`
-  - `~/Library/Application Support/Cursor/User/keybindings.json`
-- `nix/modules/home/programs/ghostty.nix`
-  - `~/Library/Application Support/com.mitchellh.ghostty/config`
+Colima の起動は launchd が管理します。プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
 
-## Homebrew
+## 初回の手動設定
 
-`nix-darwin` の `homebrew` 管理で入るもの。
-Brewfile は nix-darwin が生成するため、手元で `brew bundle install` / `brew bundle cleanup` は実行しない。
+| 対象 | 行うこと |
+| --- | --- |
+| AltTab / Raycast / Ice / SwiftBar / Stats | アプリの設定でログイン時の起動を確認する。独立した launchd agent は作らない |
+| Ice / Stats | アイコンの仕分けやウィジェット構成をアプリで設定する。Nix が宣言する項目だけは switch で上書きされる |
+| CLI・アプリの認証 | 各ツールでログインする。トークンを Git に保存しない |
+| Lean | プロジェクトの `lean-toolchain` を用意する。elan が初回実行時に Lean 本体を取得する |
+| herdr の追加プラグイン | [操作リファレンス](NOTES.md#herdr-と-hunk) の手順で導入する |
+| agmsg | Claude Code で `/agmsg` を実行して初期化と team 登録を行う。engine と DB は `~/.agents/skills/agmsg/` に作られる |
+| Pi / 共有スキル | [Pi の設定](pi) / [共有スキルの説明](.agents/README.md) を確認する |
 
-- taps
-  - `modem-dev/tap`
-- brews
-  - `pkg-config`
-  - `cairo`
-  - `pango`
-  - `libomp`
-  - `libpng`
-  - `jpeg`
-  - `giflib`
-  - `librsvg`
-  - `pixman`
-  - `python-setuptools`
-  - `yarn`
-  - `hunk`
-  - `herdr`
-- casks は `homebrew.casks` に列挙した GUI アプリ
-- `homebrew` 自体の挙動は `cleanup = "none"`、`autoUpdate = true`、`extraFlags = [ "--force-cleanup" ]`。後者により宣言外の formula/cask を削除する
-
-## どこを見るか
-
-- システム設定: `nix/modules/darwin/system.nix`
-- Home Manager のパッケージ: `nix/modules/home/packages.nix`
-- Home Manager の各プログラム: `nix/modules/home/programs/`
-- dotfiles の symlink: `nix/modules/home/dotfiles.nix`
-- profile 切り替え: `nix/modules/profiles/local.nix`
+スキル同期では agmsg のデータを削除しないよう除外しています。エージェントごとの配布先と除外設定は [agent-skills.nix](nix/modules/home/agent-skills.nix)、実行制限は [安全設定](codex/rules/README.md) を確認してください。

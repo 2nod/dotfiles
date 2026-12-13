@@ -1,221 +1,59 @@
-# プロファイル固有の設定
+# Mac ごとのプロファイル
 
-このディレクトリには、プロファイル設定を`local.nix`に記述します。すべてのプロファイル定義を1つのファイルで管理します。
+[local.nix](local.nix) の属性名がプロファイル名です。[flake.nix](../../../flake.nix) はそれぞれを `darwinConfigurations.<profile>` として公開します。`local.nix` は Git 管理対象なので、秘密情報は入れません。
 
-## セットアップ
-
-### 初回セットアップ
-
-1. `local.nix`を編集:
-   ```bash
-   $EDITOR nix/modules/profiles/local.nix
-   ```
-
-2. `local.nix`に personal/work を分けて記述:
-   ```nix
-   {
-    "personal" = {
-      user = "your-username";
-      system = "aarch64-darwin";
-      hostName = "your-mac";
-    };
-
-    "work" = {
-      user = "your-username";
-      system = "x86_64-darwin";
-      hostName = "your-work-mac";
-    };
-  }
-   ```
-
-**注意**: `local.nix`はリポジトリ管理のため、変更はコミット対象です。秘密情報は入れない運用にしてください。
-
-## 使い方
-
-### プロファイルファイルの構造
-
-`local.nix`は以下の構造を持ちます:
+## 最小例
 
 ```nix
 {
-  "personal" = {
-    user = "your-username";           # 必須: ユーザー名
-
-    # オプション: macOS のアーキテクチャ。未指定なら現在の Mac に合わせる
-    system = "aarch64-darwin";
-
-    # オプション: ホスト名。未指定なら変更しない
-    hostName = "your-mac";
-    
-    # オプション: dotfilesディレクトリのパス（デフォルト: /Users/${user}/dotfiles）
-    dotfilesDir = "/path/to/dotfiles";
-    
-    # オプション: 追加モジュール
-    extraModules = [ ./some-module.nix ];
-
-    # オプション: 設定オーバーライド（local.nix だけに閉じたい時に使用）
-    # configOverrides = { pkgs, ... }: { ... };
-  };
-}
-```
-
-### プロファイルごとに設定を変更
-
-このリポジトリでは、home-manager のプロファイル別設定は `local.nix` の `configOverrides` に集約します。
-複数 Mac を運用する場合は、1 台ごとに profile を切って `system` / `hostName` を分けるのが基本です。
-`configOverrides` には `profileName` と `profile` も渡しているので、Mac ごとの分岐にも使えます。
-
-#### 方法1: local.nix の configOverrides に記述（推奨）
-
-```nix
-# local.nix
-{
-  "work" = {
+  personal = {
     user = "your-username";
-    system = "x86_64-darwin";
-    hostName = "work-mac";
-    configOverrides = { pkgs, ... }: {
-      # パッケージを追加
-      home.packages = [ pkgs.docker-compose pkgs.terraform ];
-
-      # Git設定を変更
-      programs.git.userEmail = "work@example.com";
-
-      # シェル設定を追加
-      programs.fish.shellAliases = {
-        work = "cd ~/work";
-      };
-    };
+    dotfilesDir = "/Users/your-username/dotfiles";
   };
 }
 ```
 
-#### nix-darwin側の設定を追加/上書きする場合
+別の Mac を追加するときは、同じ属性セットに `work` などの名前で定義を追加します。新しいファイルを import する場合は、Nix の flake から読めるよう Git の追跡対象に含めます。
 
-`configOverrides` は home-manager のユーザー設定向けです。`system.*` や `environment.*` などの nix-darwin 側を触る場合は `extraModules` を使います。
+## 指定できる項目
 
-```nix
-# local.nix
-{
-  "work" = {
-    user = "your-username";
-    # local.nix からの相対パスで nix-darwin モジュールを追加
-    extraModules = [ ../../profiles/your-darwin.nix ];
-  };
-}
-```
+| 項目 | 省略時 | 用途 |
+| --- | --- | --- |
+| `user` | 必須 | macOS のユーザー名。ホームは `/Users/<user>` |
+| `system` | `aarch64-darwin` | Intel Mac は `x86_64-darwin` を指定 |
+| `hostName` | 変更しない | hostName / computerName / localHostName をまとめて設定 |
+| `dotfilesDir` | `/Users/<user>/dotfiles` | 作業ツリーへのリンク元 |
+| `colima` | 下記の既定値 | VM の設定 |
+| `configOverrides` | なし | Home Manager の追加モジュールを返す関数 |
+| `extraModules` | `[]` | nix-darwin に追加するモジュールのリスト |
 
-```nix
-# nix/profiles/your-darwin.nix
-{ pkgs, lib, ... }:
-{
-  environment.systemPackages = [ pkgs.git pkgs.gnupg ];
-  system.defaults.dock.autohide = true;
+Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = false` です。work の差分は [work-colima.nix](work-colima.nix) に分離しています。
 
-  # 値を強制的に上書きしたい場合
-  # system.defaults.NSGlobalDomain.KeyRepeat = lib.mkForce 2;
-}
-```
+## 設定を追加・上書きする
 
-補足:
-- `extraModules` は nix-darwin のモジュールとして読み込まれます（`nix/modules/darwin/*` と同じ扱い）。
-- 追記/上書きの挙動は Nix モジュールの型に依存します（リストは連結、属性セットはマージ、同一キーは後勝ち）。
-
-#### 設定が大きい場合は分割
+次を対象プロファイルの中に追加します。
 
 ```nix
-# local.nix
-{
-  "work" = {
-    user = "your-username";
-    # local.nix と同じディレクトリなので ./work-home.nix を参照
-    configOverrides = { ... }: import ./work-home.nix;
-  };
-}
+configOverrides = { lib, pkgs, ... }: {
+  home.packages = [ pkgs.jq ];
+  programs.git.settings.user.email = lib.mkForce "work@example.com";
+};
+extraModules = [ ./work-darwin.nix ];
 ```
 
-```nix
-# nix/modules/profiles/work-home.nix
-{ pkgs, ... }:
-{
-  home.packages = [ pkgs.docker-compose ];
-  programs.git.userEmail = "work@example.com";
-}
+`configOverrides` はユーザー設定、`extraModules` は `system.*` や `environment.*` などのシステム設定に使います。`./work-darwin.nix` は必要に応じて作成する nix-darwin モジュールです。Home Manager の設定を別ファイルへ分けるなら、`configOverrides = { ... }: { imports = [ ./work-home.nix ]; };` とします。
+
+これらは読み込み順で「後勝ち」にはなりません。Nix モジュールの規則でリストは連結され、属性はマージされます。同じ優先度の異なる単一値は競合するため、意図して置き換える値に `lib.mkForce`、既定値に `lib.mkDefault` を使います。
+
+`configOverrides` 関数には `pkgs` / `config` / `lib` / `profile` / `profileName` が渡ります。この関数の `profile` は `local.nix` の定義そのものです。通常の Home Manager モジュールには、`extraSpecialArgs` から既定値を補完した `profile` と `dotfilesDir` も渡ります。
+
+## 選択と検証
+
+```sh
+nix run .#list-profiles
+nix build .#darwinConfigurations.work.system --dry-run
+nix run .#build -- work
+nix run .#switch -- work  # 実環境へ反映
 ```
 
-## プロファイルの指定
-
-プロファイルは常に明示的に指定します:
-
-```bash
-# 明示的に profile を指定
-$ nix run .#build -- work
-$ nix run .#switch -- work
-```
-
-`NIX_DARWIN_PROFILE=<profile>` でも指定できます。
-
-## 設定の優先順位
-
-home-manager 側:
-1. ベース設定（`nix/modules/home/`）
-2. `configOverrides`で定義された設定（最優先）
-
-nix-darwin 側:
-1. ベース設定（`nix/modules/darwin/`）
-2. `extraModules`で追加されたモジュール（最優先）
-
-## 例
-
-### プロファイルごとに異なるパッケージをインストール
-
-```nix
-# local.nix
-{
-  "work" = {
-    user = "your-username";
-    configOverrides = { pkgs, ... }: {
-      home.packages = [
-        pkgs.docker-compose
-        pkgs.terraform
-      ];
-    };
-  };
-}
-```
-
-### プロファイルごとに異なるGit設定
-
-```nix
-# local.nix
-{
-  "work" = {
-    user = "your-username";
-    configOverrides = { ... }: {
-      programs.git = {
-        userEmail = "work@example.com";
-        userName = "Work Account";
-      };
-    };
-  };
-}
-```
-
-### プロファイルごとに異なるシェル設定
-
-```nix
-# local.nix
-{
-  "work" = {
-    user = "your-username";
-    configOverrides = { ... }: {
-      programs.fish = {
-        shellAliases = {
-          work = "cd ~/work";
-          deploy = "cd ~/work && ./deploy.sh";
-        };
-      };
-    };
-  };
-}
-```
+`build` / `switch` はコマンド引数、環境変数 `NIX_DARWIN_PROFILE` の順で選択します。両方とも未指定ならエラーになり、一覧を表示します。ローカルの既定値はルートの `.envrc.local` に置けます。

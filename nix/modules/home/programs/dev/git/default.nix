@@ -1,6 +1,5 @@
-{ lib, config, ... }:
+{ config, helpers, ... }:
 let
-  helpers = import ../../../lib/helpers { inherit lib; };
   user = helpers.mkUser config;
   aliasesFile = ./aliases;
 in

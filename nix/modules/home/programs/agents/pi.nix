@@ -29,7 +29,7 @@ in
 
   home.activation.installPiPstack = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     if [ ! -e "${piAgentDir}/pstack-models.md" ]; then
-      cp ${../../../../claude/pstack-models.md} "${piAgentDir}/pstack-models.md"
+      cp ${../../../../../claude/pstack-models.md} "${piAgentDir}/pstack-models.md"
       chmod 600 "${piAgentDir}/pstack-models.md"
     fi
   '';

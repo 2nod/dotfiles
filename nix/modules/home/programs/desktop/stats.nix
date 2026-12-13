@@ -2,9 +2,8 @@
   ...
 }:
 {
-  # Stats (menu bar system monitor) 本体は homebrew.casks の stats、常駐は
-  # launchd.user.agents.stats で管理（どちらも nix/modules/darwin/system.nix）。
-  # Stats 自身のログイン登録は無効なので、あの agent が起動を担っている。
+  # Stats 本体は system.nix の homebrew.casks で管理する。
+  # ログイン時の起動はアプリ自身の設定で有効にする（LaunchAtLogin）。
   #
   # ここで持つのは Combined modules だけ。有効にすると CPU や RAM が個別の
   # NSStatusItem ではなく1つにまとまるので、モジュール間に menu bar の

@@ -16,10 +16,7 @@ let
   installRosetta = colima.vmType == "vz" && colima.rosetta;
 in
 {
-  brew-nix.enable = true;
-
-  # brew-nix casks are defined in nix/modules/darwin/packages.nix (home-manager).
-  # Homebrew is managed here for casks that are fragile under brew-nix.
+  # Homebrew formulae and casks are managed by nix-darwin.
   homebrew = {
     enable = true;
     taps = [
@@ -40,16 +37,6 @@ in
       extraFlags = [ "--force-cleanup" ];
     };
     brews = [
-      "pkg-config"
-      "cairo"
-      "pango"
-      "libomp"
-      "libpng"
-      "jpeg"
-      "giflib"
-      "librsvg"
-      "pixman"
-      "python-setuptools"
       "yarn"
       # CLI tools not installable from nixpkgs
       # (hunk: not packaged; herdr: 0.7.1 fails to build on darwin, DarwinSdkNotFound)
@@ -68,8 +55,6 @@ in
       "1password-cli"
       "alt-tab"
       "anki"
-      "arc"
-      "bitwarden"
       "claude"
       "codex-app"
       "cmux"
@@ -93,7 +78,6 @@ in
       "slack"
       "stats"
       "swiftbar"
-      "visual-studio-code"
       "zoom"
     ];
   };
@@ -143,10 +127,6 @@ in
 
   nixpkgs.config = {
     allowUnfree = true;
-    permittedInsecurePackages = [
-      "lima-full-1.2.2"
-      "lima-additional-guestagents-1.2.2"
-    ];
   };
 
   users.users.${user} = {
@@ -203,17 +183,6 @@ in
           "-g"
           "-a"
           "Karabiner-Elements"
-        ];
-        LimitLoadToSessionType = [ "Aqua" ];
-        RunAtLoad = true;
-      };
-    };
-    bitwarden = {
-      serviceConfig = {
-        ProgramArguments = [
-          "/usr/bin/open"
-          "-g"
-          "/Applications/Bitwarden.app"
         ];
         LimitLoadToSessionType = [ "Aqua" ];
         RunAtLoad = true;
