@@ -54,7 +54,7 @@ JSONには適用期限、対象件数、実行後は削除件数とDB・WALの�
 
 ```sh
 agent-observability-analyze-usage --days 30 --limit 10
-agent-observability-analyze-usage --days 30 --skill skill-maintenance --limit 5
+agent-observability-analyze-usage --days 30 --skill tdd --limit 5
 ```
 
 `collection` で稼働、`coverage` で観測期間、`data_quality` で版や検証根拠の不足を確認する。

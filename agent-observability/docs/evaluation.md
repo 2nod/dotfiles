@@ -47,7 +47,7 @@ readはUTF-8テキスト、editは一意な完全一致。skillディレクト�
 以下の例はrepo rootで実行する。`run` はモデルを使うため、対象・モデル・回数が依頼された範囲だけで実行する。
 
 ```sh
-python3 agent-observability/skill-loop.py init /path/to/new-round --skill skill-maintenance --model <provider/model>
+python3 agent-observability/skill-loop.py init /path/to/new-round --skill tdd --model <provider/model>
 # plan.jsonを記入する
 python3 agent-observability/skill-loop.py check /path/to/new-round
 python3 agent-observability/skill-loop.py run /path/to/new-round
