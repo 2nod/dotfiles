@@ -56,9 +56,20 @@ Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の f
 
 専用常駐機プロファイル（`agent-host-darwin`）では `desktop = false` により連絡・個人メモ・重複端末・メニューバー補助（Slack / Discord / Zoom / Notion / Obsidian / Anki / cmux / WezTerm / Ice / Stats / SwiftBar 等）を外し、Orca・エージェント系アプリ・1Password・Chrome・Ghostty・Raycast・Karabiner・AltTab・CLI 群・Colima に絞ります。あわせて `dotfiles.alwaysOn.autoSwitch.enable = true` で、5 分ごとに `origin/main` の fast-forward のみを安全に検証・適用する root LaunchDaemon（`org.nixos.dotfiles-auto-switch`）を動かします（未コミット変更・別ブランチ・ローカル分岐がある場合はスキップ）。
 
-ローカル端末の `sudo` は [darwin/system.nix](nix/modules/darwin/system.nix) で Touch ID（`sudo_local` + `reattach`）を有効化しています。SSH 経由では自動的にパスワード認証へフォールバックします。
+ローカル端末の `sudo` は [darwin/system.nix](nix/modules/darwin/system.nix) で Touch ID（`sudo_local` + `reattach`）を有効化しています。SSH でログインした後の `sudo` には macOS のパスワードを使います。
 
 Colima の起動は launchd が管理します。プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
+
+## 専用常駐機の SSH（`agent-host-darwin`）
+
+[darwin/security.nix](nix/modules/darwin/security.nix) の `dotfiles.security.sshHardening.enable` で、SSH ログインを `tsuno` の公開鍵認証に限定します。Tailscale は GUI 版と CLI 版で管理方法が異なるため、既存の導入方法を維持します。macOS の「リモートログイン」も手動で管理し、Nix からは起動・停止しません。
+
+1. 本体で操作できる状態で、利用する Tailscale をセットアップし、接続元と同じ Tailnet に参加します。接続元からの SSH を許可するアクセスルールを確認します。
+2. 初回は本体で `nix run .#switch -- agent-host-darwin` を実行し、`ssh-keygen -lf ~/.ssh/authorized_keys` で接続元の公開鍵の指紋を照合します。既存機では切り替え前に鍵で接続できることを確認し、確認が終わるまで現在のセッションを残します。
+3. `sudo /usr/sbin/sshd -t` が成功し、`sudo /usr/sbin/sshd -T` で `pubkeyauthentication yes`、`passwordauthentication no`、`kbdinteractiveauthentication no`、`permitrootlogin no`、`allowusers tsuno` になっていることを確認します。
+4. 「システム設定 → 一般 → 共有 → リモートログイン」をオンにし、アクセスを `tsuno` に許可します。接続元から `ssh -S none -o PreferredAuthentications=publickey tsuno@<常駐機のTailscale名>` で新規接続を確認します。
+
+`dotfiles.security.sshHardening.tailscaleOnly` は既定で `false` です。Tailnet 経由での接続を確認してから `true` にすると、送信元が [Tailscale のアドレス範囲](https://tailscale.com/docs/reference/reserved-ip-addresses)（`100.64.0.0/10`、`fd7a:115c:a1e0::/48`）の外にある接続を拒否します。LAN や localhost からの直接接続も対象です。送信元 IP だけでは Tailnet への所属を判定できないため、Tailscale 側のアクセス制御も維持してください。
 
 ## 初回の手動設定
 

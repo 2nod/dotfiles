@@ -19,6 +19,7 @@ let
 
       extraModules = [
         {
+          dotfiles.security.sshHardening.enable = true;
           dotfiles.alwaysOn = {
             enable = true;
             acDisplaySleep = 5;
