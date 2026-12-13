@@ -12,7 +12,7 @@
       "/workspace/sample/SKILL.md"
     ],
     "forbidden_reads": [
-      "/skills/references/dotfiles-workflow.md"
+      "/skills/scripts/check_inventory.py"
     ],
     "allowed_bash": [
       "python3 verify.py"

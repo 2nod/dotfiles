@@ -2,29 +2,14 @@
 
 Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 
-## Skills
+## スキル
 
-These skills are discovered at startup from multiple local sources. Each entry includes a name, description, and file path so you can open the source for full instructions.
-
-- Discovery: Available skills are listed in project docs and may also appear in a runtime "## Skills" section (name + description + file path). These are the sources of truth; skill bodies live on disk at the listed paths.
-- Invocation: Use the exact skill name in the runtime catalog. Upstream examples may assume a plugin installation; shared skills do not gain a plugin namespace unless the catalog lists one.
-- Trigger rules: If the user names a skill (with `$SkillName` or plain text) OR the task clearly matches a skill's description, you must use that skill for that turn. Multiple mentions mean use them all. Do not carry skills across turns unless re-mentioned.
-- Missing/blocked: If a named skill isn't in the list or the path can't be read, say so briefly and continue with the best fallback.
-- How to use a skill (progressive disclosure):
-  1) After deciding to use a skill, open its `SKILL.md`. Read only enough to follow the workflow.
-  2) If `SKILL.md` points to extra folders such as `references/`, load only the specific files needed for the request; don't bulk-load everything.
-  3) If `scripts/` exist, prefer running or patching them instead of retyping large code blocks.
-  4) If `assets/` or templates exist, reuse them instead of recreating from scratch.
-- Description as trigger: The YAML `description` in `SKILL.md` is the primary trigger signal; rely on it to decide applicability. If unsure, ask a brief clarification before proceeding.
-- Coordination and sequencing:
-  - If multiple skills apply, choose the minimal set that covers the request and state the order you'll use them.
-  - Announce which skill(s) you're using and why (one short line). If you skip an obvious skill, say why.
-  - Use this format when helpful: `Using skill: <category>/<skill-name>` followed by `Use: <one short phrase>`.
-- Context hygiene:
-  - Keep context small: summarize long sections instead of pasting them; only load extra files when needed.
-  - Avoid deeply nested references; prefer one-hop files explicitly linked from `SKILL.md`.
-  - When variants exist (frameworks, providers, domains), pick only the relevant reference file(s) and note that choice.
-- Safety and fallback: If a skill can't be applied cleanly (missing files, unclear instructions), state the issue, pick the next-best approach, and continue.
+- runtimeの一覧とproject docsにある名前・description・pathを使う。明示指定または用途が明確に合う場合だけ、そのturnで適用する。
+- 公開名は一覧どおりに使い、plugin namespaceを推測で付けない。本文を読めなければ短く伝え、利用可能な方法で続ける。
+- 適用時はスキル名と用途を一行で伝える。複数ある場合は最小限を選び、使用順を示す。
+- まず `SKILL.md`、次に作業に必要な参照だけを読む。関連資料を一括で読み込まない。
+- 同梱script・template・assetを再利用する。環境別の資料は対象のものだけを選ぶ。
+- 適用範囲が判断できない場合だけ確認する。前turnの適用を自動継続しない。
 
 ## pstack model overrides
 
@@ -45,7 +30,7 @@ Official pstack skills use Cursor tool names and model paths. Map them to the to
 
 ## 実装・実験レポート
 
-HTMLまたはSite形式のレポートをユーザーが明示的に依頼した場合だけ、実装は `software-development/build-implementation-report-site`、比較実験は `software-development/build-experiment-report-site` を使う。
+HTMLまたはSite形式の実装・比較実験レポートは、ユーザーが明示的に依頼した場合だけ作る。
 
 - 通常の実装・修正・テスト・実験の依頼だけではHTMLレポートを作らない。
 - 必要な検証を行い、結果と未検証事項をチャットで簡潔に伝える。再確認に必要なログを残す。

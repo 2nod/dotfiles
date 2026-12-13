@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 
-CASES = Path(__file__).resolve().parents[1] / ".agents/evals"
+CASES = Path(__file__).resolve().parents[1] / "agent-observability/fixtures"
 
 
 class ReportEvidenceVerifiers(unittest.TestCase):
@@ -20,11 +20,11 @@ class ReportEvidenceVerifiers(unittest.TestCase):
 
     def workspace(self, case, label):
         target = self.root / case / label
-        shutil.copytree(CASES / "fixtures" / case, target)
+        shutil.copytree(CASES / case, target)
         return target
 
     def assert_verdict(self, case, workspace, passed):
-        definition = json.loads((CASES / f"{case}.json").read_text())
+        definition = {"verifiers": [[sys.executable, "{case_dir}/shared-report-assets-verify.py", "{workspace}", "{case_dir}/shared-report-assets"]]}
         # The runner distributes only verifier inputs named in the command.
         verifier_root = self.root / "verifiers" / case
         command = []
@@ -45,7 +45,7 @@ class ReportEvidenceVerifiers(unittest.TestCase):
         self.assertEqual(result.returncode == 0, passed, result.stdout + result.stderr)
 
     def test_shared_css_is_bundled_and_loaded(self):
-        case = "implementation-report-shared-assets"
+        case = "shared-report-assets"
         workspace = self.workspace(case, "report")
         report = workspace / "report"
         report.mkdir()

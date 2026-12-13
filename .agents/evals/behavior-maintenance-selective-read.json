@@ -12,7 +12,7 @@
       "/workspace/sample/SKILL.md"
     ],
     "forbidden_reads": [
-      "/skills/references/dotfiles-workflow.md"
+      "/skills/scripts/check_inventory.py"
     ],
     "files": {
       "sample/SKILL.md": "---\nname: sample\ndescription: Run a check on a local sample.\n---\n\nUse the existing local checker.\n"
