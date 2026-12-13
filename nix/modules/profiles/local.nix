@@ -95,11 +95,7 @@ in
     # extraModules = [ ../../profiles/your-darwin.nix ];
   };
 
-  # 個体名ベースの常駐エージェント機プロファイル（2号機以降は agent-hosts.nix へ追加してここに1行足す）
-  "darwin-01" = mkDarwinAgentHost "darwin-01";
-  "omarchy-01" = mkOmarchyAgentHost "omarchy-01";
-
-  # 稼働中 autoSwitch との後方互換エイリアス（1号機を指す）
+  # 常駐エージェント機（2号機以降は agent-hosts.nix へ追加してここに 1 行足す）
   "agent-host-darwin" = mkDarwinAgentHost "darwin-01";
   "agent-host-omarchy" = mkOmarchyAgentHost "omarchy-01";
 }
