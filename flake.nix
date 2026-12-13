@@ -171,7 +171,7 @@
                 })
               ];
             }
-            ./nix/modules/darwin/system.nix
+            ./nix/modules/darwin
             home-manager.darwinModules.home-manager
             (lib.optionalAttrs (hostName != null) {
               networking.hostName = hostName;

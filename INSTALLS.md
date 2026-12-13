@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 共通 CLI | [home/packages.nix](nix/modules/home/packages.nix) | flake.lock の更新と switch |
 | ツール固有の CLI・拡張 | [home/programs/](nix/modules/home/programs) の用途別モジュール | flake.lock の更新と switch |
-| Homebrew formula/cask | [darwin/system.nix](nix/modules/darwin/system.nix) の `homebrew` | switch 時の Homebrew 更新 |
+| Homebrew formula/cask | [darwin/homebrew.nix](nix/modules/darwin/homebrew.nix) の `homebrew` | switch 時の Homebrew 更新 |
 | pstack | [agents/pstack.nix](nix/modules/home/programs/agents/pstack.nix) | activation 時に上流 main を取得 |
 
 GUI アプリは主に Homebrew で `/Applications` に配置します。Nix で管理するパッケージもあるため、一覧は設定から確認します。次は personal の評価結果です。
@@ -50,7 +50,9 @@ SwiftBar は Colima の状態表示に使うため維持します。プラグイ
 
 Nix デーモンは Determinate Nix が管理し、nix-darwin は `nix.enable = false` としています。numtide のキャッシュ設定は `system.nix` が `/etc/nix/nix.custom.conf` へ書き込みます。
 
-Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の formula/cask は activation で更新します。この区別の設定も `system.nix` が Homebrew の `brew.env` へ書き込みます。
+Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の formula/cask は activation で更新します。この区別の設定は [darwin/homebrew.nix](nix/modules/darwin/homebrew.nix) が Homebrew の `brew.env` へ書き込みます。
+
+常駐機プロファイル（`dotfiles.alwaysOn.enable = true`）では、[darwin/always-on.nix](nix/modules/darwin/always-on.nix) が AC 電源接続時のみの `pmset -c` 設定と、Apple Silicon の充電上限を制御する `batt` の root LaunchDaemon を構成します。FileVault と自動ログインは変更しません（計画再起動で無人復帰したいときは `sudo fdesetup authrestart` を利用します）。
 
 Colima の起動は launchd が管理します。プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
 
@@ -58,6 +60,8 @@ Colima の起動は launchd が管理します。プロファイルで `vmType =
 
 | 対象 | 行うこと |
 | --- | --- |
+| バッテリー最適化（常駐機のみ） | `batt` を使うプロファイルでは、システム設定の「バッテリー → 最適化されたバッテリー充電」を初回のみ手動で OFF にする |
+| Antigravity CLI（移行時） | 手動配置していた `~/.local/bin/agy` がある場合は削除し、Homebrew Cask `antigravity-cli`（`/opt/homebrew/bin/agy`）へ統一する |
 | AltTab / Raycast / Ice / SwiftBar / Stats | アプリの設定でログイン時の起動を確認する。独立した launchd agent は作らない |
 | Ice / Stats | アイコンの仕分けやウィジェット構成をアプリで設定する。Nix が宣言する項目だけは switch で上書きされる |
 | CLI・アプリの認証 | 各ツールでログインする。トークンを Git に保存しない |

@@ -29,6 +29,8 @@
 
 Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = false` です。work の差分は [work-colima.nix](work-colima.nix) に分離しています。
 
+常駐機として運用するプロファイルでは、`extraModules` で [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn` を有効化します（既定は無効）。`personal` のみ有効にしており、`work` には適用されません。
+
 ## 設定を追加・上書きする
 
 次を対象プロファイルの中に追加します。

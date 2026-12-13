@@ -2,7 +2,7 @@
   ...
 }:
 {
-  # Ice 本体は system.nix の homebrew.casks の jordanbaird-ice で管理する。
+  # Ice 本体は darwin/homebrew.nix の homebrew.casks の jordanbaird-ice で管理する。
   # ログイン時の起動はアプリ自身の設定で有効にする（LaunchAtLogin）。
   #
   # ここで持つのは挙動のスカラ値だけ。どのアイコンを隠すかの仕分けは各アプリ

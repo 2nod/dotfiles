@@ -24,4 +24,4 @@ deno task watch       # 編集を監視して再生成
 
 生成処理は `writeToProfile("Default profile", ...)` で実際の Karabiner 設定へ書き込みます。Home Manager のリンクが有効なら作業ツリーの `karabiner.json` にも反映されるため、変更前に設定を退避し、生成後は `git diff -- karabiner.json` を確認してください。Nix の再ビルドは不要です。
 
-アプリ本体とログイン時の起動は [darwin/system.nix](../nix/modules/darwin/system.nix)、設定ディレクトリのリンクは [home/dotfiles.nix](../nix/modules/home/dotfiles.nix) が管理します。
+アプリ本体は [darwin/homebrew.nix](../nix/modules/darwin/homebrew.nix)、ログイン時の起動は [darwin/launchd.nix](../nix/modules/darwin/launchd.nix)、設定ディレクトリのリンクは [home/dotfiles.nix](../nix/modules/home/dotfiles.nix) が管理します。

@@ -2,7 +2,7 @@
   ...
 }:
 {
-  # Stats 本体は system.nix の homebrew.casks で管理する。
+  # Stats 本体は darwin/homebrew.nix の homebrew.casks で管理する。
   # ログイン時の起動はアプリ自身の設定で有効にする（LaunchAtLogin）。
   #
   # ここで持つのは Combined modules だけ。有効にすると CPU や RAM が個別の

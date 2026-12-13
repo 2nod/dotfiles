@@ -1,6 +1,6 @@
 { pkgs, ... }:
 {
-  # Antigravity CLI is installed via its official installer in ~/.local/bin/agy.
+  # Antigravity CLI (agy) is managed via Homebrew cask in nix/modules/darwin/homebrew.nix.
   home.packages = [
     pkgs.llm-agents.cursor-agent
     pkgs.llm-agents.opencode

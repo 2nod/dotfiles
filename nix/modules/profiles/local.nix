@@ -13,7 +13,15 @@
     # configOverrides = { pkgs, ... }: { ... };
 
     # nix-darwin側の設定を追加/上書きする場合（オプション）
-    # extraModules = [ ../../profiles/personal-darwin.nix ];
+    extraModules = [
+      {
+        dotfiles.alwaysOn = {
+          enable = true;
+          acDisplaySleep = 10;
+          batteryChargeLimit = 80;
+        };
+      }
+    ];
   };
 
   "work" = {
