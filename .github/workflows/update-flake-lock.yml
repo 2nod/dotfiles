@@ -25,13 +25,9 @@ jobs:
         with:
           pr-title: "chore(nix): update flake.lock"
           pr-body: |
-            Automated `nix flake update`. Review the input bumps, let CI run,
+            Automated `nix flake update`. Review the input bumps and manually
+            dispatch the CI workflow on this PR branch (default GITHUB_TOKEN),
             then apply locally with `nix run .#switch -- <profile>`.
           pr-labels: |
             dependencies
             automated
-          # PRs opened with the default GITHUB_TOKEN do NOT trigger the CI
-          # workflow. To have ci.yml run on these PRs, create a fine-grained
-          # PAT with `contents:write` + `pull-requests:write`, store it as the
-          # `GH_TOKEN_FLAKE_UPDATE` secret, and uncomment the line below.
-          # token: ${{ secrets.GH_TOKEN_FLAKE_UPDATE }}

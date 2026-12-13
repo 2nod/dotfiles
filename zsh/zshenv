@@ -12,17 +12,13 @@ typeset -U path PATH
 path=(
   /opt/homebrew/bin
   /opt/homebrew/sbin
-  /usr/local/opt/coreutils/libexec/gnubin
-  /usr/local/opt/curl/bin
-  $HOME/Library/pnpm
+  $PNPM_HOME
   $HOME/.local/bin
   /run/current-system/sw/bin
   $HOME/.local/state/home-manager/gcroots/current-home/home-path/bin
   /etc/profiles/per-user/$USER/bin
-  $HOME/.cache/.bun/bin
   $BUN_INSTALL/bin
   $HOME/.deno/bin
-  $HOME/.detaspace/bin
   $HOME/.cargo/bin
   $HOME/.nix-profile/bin
   $path
@@ -34,7 +30,7 @@ fi
 
 export COLIMA_HOME="$HOME/.config/colima"
 export DOCKER_CONFIG="$HOME/.config/docker"
-export DOCKER_HOST="unix://$HOME/.config/colima/default/docker.sock"
+export DOCKER_HOST="unix://$COLIMA_HOME/default/docker.sock"
 
 export EDITOR=nvim
 export GIT_EDITOR=nvim

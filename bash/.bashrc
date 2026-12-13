@@ -19,17 +19,13 @@ path_prepend() {
 
 path_prepend "$HOME/.nix-profile/bin"
 path_prepend "$HOME/.cargo/bin"
-path_prepend "$HOME/.detaspace/bin"
 path_prepend "$HOME/.deno/bin"
 path_prepend "$BUN_INSTALL/bin"
-path_prepend "$HOME/.cache/.bun/bin"
 path_prepend "/etc/profiles/per-user/$USER/bin"
 path_prepend "$HOME/.local/state/home-manager/gcroots/current-home/home-path/bin"
 path_prepend "/run/current-system/sw/bin"
 path_prepend "$HOME/.local/bin"
 path_prepend "$PNPM_HOME"
-path_prepend "/usr/local/opt/curl/bin"
-path_prepend "/usr/local/opt/coreutils/libexec/gnubin"
 path_prepend "/opt/homebrew/sbin"
 path_prepend "/opt/homebrew/bin"
 export PATH
@@ -46,7 +42,8 @@ if command -v fzf >/dev/null 2>&1; then
   eval "$(fzf --bash)"
 fi
 
-export DOCKER_HOST="unix://$HOME/.config/colima/default/docker.sock"
+export DOCKER_CONFIG="$HOME/.config/docker"
+export DOCKER_HOST="unix://$COLIMA_HOME/default/docker.sock"
 
 export EDITOR=nvim
 export GIT_EDITOR=nvim
