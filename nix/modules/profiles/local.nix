@@ -40,6 +40,7 @@
     extraModules = [
       {
         dotfiles.security.sshHardening.enable = true;
+        dotfiles.security.firewall.enable = true;
         dotfiles.alwaysOn = {
           enable = true;
           acDisplaySleep = 5;

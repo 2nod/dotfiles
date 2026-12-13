@@ -13,9 +13,18 @@ in
     tailscaleOnly = lib.mkEnableOption "restricting SSH clients to Tailscale address ranges";
   };
 
-  config = lib.mkIf cfg.sshHardening.enable {
+  options.dotfiles.security.firewall = {
+    enable = lib.mkEnableOption "the macOS application firewall";
+    enableStealthMode = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "アプリケーションファイアウォールのステルスモードを有効にするか。";
+    };
+  };
+
+  config.services.openssh = lib.mkIf cfg.sshHardening.enable {
     # Remote Login のオン・オフは macOS 側で管理する。
-    services.openssh.extraConfig = ''
+    extraConfig = ''
       PubkeyAuthentication yes
       PasswordAuthentication no
       KbdInteractiveAuthentication no
@@ -27,5 +36,13 @@ in
         DenyUsers *
       Match all
     '';
+  };
+
+  config.networking.applicationFirewall = lib.mkIf cfg.firewall.enable {
+    enable = true;
+    blockAllIncoming = false;
+    allowSigned = true;
+    allowSignedApp = true;
+    inherit (cfg.firewall) enableStealthMode;
   };
 }
