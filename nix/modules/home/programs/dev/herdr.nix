@@ -4,7 +4,7 @@
   ...
 }:
 {
-  # herdr / hunk 本体は homebrew.brews で管理（nix/modules/darwin/system.nix）。
+  # herdr / hunk 本体は homebrew.brews で管理（nix/modules/darwin/homebrew.nix）。
   # ここでは herdr の設定を宣言的に張る。
   #
   # herdr プラグイン本体（edmundmiller/herdr-plugin-hunk）は herdr の plugin registry が

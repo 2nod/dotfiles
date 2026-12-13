@@ -60,7 +60,7 @@ JS/TS は tsgo が型・補完、oxlint が lint、oxfmt が format を担当し
 
 ## herdr と hunk
 
-herdr / hunk 本体は [system.nix](nix/modules/darwin/system.nix) の Homebrew 管理です。追加プラグインは runtime の registry が管理するため、初回に別途導入します。次はこの設定で使う固定 ref です。
+herdr / hunk 本体は [darwin/homebrew.nix](nix/modules/darwin/homebrew.nix) の Homebrew 管理です。追加プラグインは runtime の registry が管理するため、初回に別途導入します。次はこの設定で使う固定 ref です。
 
 ```sh
 herdr plugin install edmundmiller/herdr-plugin-hunk --ref 11ba5dcca4358203ca68f160becf6870cf016c18 --yes

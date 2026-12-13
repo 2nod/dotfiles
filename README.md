@@ -39,7 +39,7 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 | --- | --- |
 | flake の入力、overlay、モジュール配線、チェック | [flake.nix](flake.nix) / [flake.lock](flake.lock) |
 | Mac ごとの差分 | [nix/modules/profiles/local.nix](nix/modules/profiles/local.nix) |
-| macOS、Homebrew、ログイン時の起動 | [nix/modules/darwin/system.nix](nix/modules/darwin/system.nix) |
+| macOS 基本設定、Homebrew、defaults、常駐起動、常駐機設定 | [nix/modules/darwin/](nix/modules/darwin) |
 | 共通 CLI パッケージ | [nix/modules/home/packages.nix](nix/modules/home/packages.nix) |
 | AI CLI、pstack、利用ログの手動 CLI | [programs/agents/](nix/modules/home/programs/agents) |
 | Neovim、Cursor IDE | [programs/editors/](nix/modules/home/programs/editors) |
