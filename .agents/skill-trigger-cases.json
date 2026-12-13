@@ -2,197 +2,120 @@
   {
     "id": "skill-maintenance-update",
     "prompt": "この手順をskillに追加して、CodexとClaude Codeから使えるようにして",
-    "expected": ["agent-management/skill-maintenance"]
-  },
-  {
-    "id": "skill-scout-periodic-audit",
-    "prompt": "shared agent skillを定期的に見直して、改善候補をレポートして",
-    "expected": ["agent-management/skill-scout"]
-  },
-  {
-    "id": "test-design-review",
-    "prompt": "このテスト設計を見て。fixtureとmockの分け方が読みにくい",
-    "expected": ["software-development/test-design-review"]
-  },
-  {
-    "id": "pr-review-fix-workflow",
-    "prompt": "GitHub PRのレビューコメントを確認して、修正して返信文も作って",
-    "expected": ["software-development/pr-review-fix-workflow"]
-  },
-  {
-    "id": "pr-review-inline-generated-replies",
-    "prompt": "GitHub PRのgenerated inline review commentsに対して、修正内容と返信フォーマットを整えて",
-    "expected": ["software-development/pr-review-fix-workflow"]
-  },
-  {
-    "id": "pr-description-writing",
-    "prompt": "この差分とテスト結果から、背景、設計判断、確認項目、スコープ外が伝わるGitHub PR本文を作って",
-    "expected": ["software-development/pr-description-writing"]
-  },
-  {
-    "id": "pr-code-review-comment-draft",
-    "prompt": "GitHub PRの差分をレビューして、コードの意味と品質の観点からinline reviewコメント案を作って",
-    "expected": ["software-development/pr-diff-findings"]
-  },
-  {
-    "id": "build-implementation-report-site",
-    "prompt": "このPRの実装内容を、実コードの処理フローと変更前後の実測結果が分かるレビュー用Siteにまとめて",
-    "expected": ["software-development/build-implementation-report-site"]
-  },
-  {
-    "id": "build-experiment-report-site",
-    "prompt": "3つの設定候補を全ケースで比較した実験レポートを作って。仮説、固定条件、ケース別画像、計測時間、再現手順が分かるSiteにして",
-    "expected": ["software-development/build-experiment-report-site"]
-  },
-  {
-    "id": "implementation-report-code-flow-boundary",
-    "prompt": "比較実験の詳細ではなく、このPRでコードの責務と最終的な処理フローがどう変わったかを実装レポートSiteにして",
-    "expected": ["software-development/build-implementation-report-site"]
-  },
-  {
-    "id": "implementation-explicit-report-request",
-    "prompt": "このAPI修正の回帰テストとローカルE2Eの結果を、HTMLの実装レポートにまとめて",
-    "expected": ["software-development/build-implementation-report-site"]
+    "expected": [
+      "agent-management/skill-maintenance"
+    ]
   },
   {
     "id": "ponytail-simplest-solution",
     "prompt": "ponytailで見て。これ、もっと最小構成にできない？",
-    "expected": ["software-development/ponytail"]
+    "expected": [
+      "software-development/ponytail"
+    ]
   },
   {
     "id": "diagnosing-bugs",
     "prompt": "このbugをdiagnoseして。壊れている原因を再現コマンドから切り分けたい",
-    "expected": ["engineering/diagnosing-bugs"]
-  },
-  {
-    "id": "asd-ste100-explanatory-prose",
-    "prompt": "この仕組みについて、前提と手順が明確な説明文を書いて",
-    "expected": ["writing/asd-ste100"]
-  },
-  {
-    "id": "asd-ste100-explicit-rewrite",
-    "prompt": "ASD-STE100の原則でこの説明文を推敲して",
-    "expected": ["writing/asd-ste100"]
+    "expected": [
+      "engineering/diagnosing-bugs"
+    ]
   },
   {
     "id": "japanese-tech-writing",
     "prompt": "日本語の技術記事として推敲して。冗長さと論証の甘さを直したい",
-    "expected": ["writing/japanese-tech-writing"]
+    "expected": [
+      "writing/japanese-tech-writing"
+    ]
   },
   {
     "id": "cognitive-rhythm-flat-prose",
     "prompt": "この解説文、密度はあるのに平坦でおもしろくない。緩急をつけて読み進められる文章に直して",
-    "expected": ["writing/cognitive-rhythm-writing"]
+    "expected": [
+      "writing/cognitive-rhythm-writing"
+    ]
   },
   {
     "id": "cognitive-rhythm-readable-chapter",
     "prompt": "読み物として読ませたい章を書く。認知リズムと未回収の緊張を設計して推進力を作って",
-    "expected": ["writing/cognitive-rhythm-writing"]
+    "expected": [
+      "writing/cognitive-rhythm-writing"
+    ]
   },
   {
     "id": "source-provenance-metadata",
     "prompt": "installed skillのSOURCE.mdにpinned commitとraw URLを補って、upstream由来として追跡できるようにして",
-    "expected": ["agent-management/skill-maintenance"]
-  },
-  {
-    "id": "wrapper-shadowing-policy",
-    "prompt": "installed skillと自作wrapperが同じpublic targetになりそう。shadowingを許可する方針か整理して",
-    "expected": ["agent-management/skill-governance"]
+    "expected": [
+      "agent-management/skill-maintenance"
+    ]
   },
   {
     "id": "domain-modeling-workflow",
     "prompt": "We need to define domain terminology, update GLOSSARY.md, and maybe record an ADR for this bounded context.",
-    "expected": ["engineering/domain-modeling"]
+    "expected": [
+      "engineering/domain-modeling"
+    ]
   },
   {
     "id": "grill-with-docs-workflow",
     "prompt": "grill-with-docsで設計を詰めながらADRとglossaryも作りたい",
-    "expected": ["engineering/grill-with-docs"]
+    "expected": [
+      "engineering/grill-with-docs"
+    ]
   },
   {
     "id": "grilling-stress-test",
     "prompt": "この計画をgrillして。前提と意思決定を厳しくstress-testしたい",
-    "expected": ["productivity/grilling"]
+    "expected": [
+      "productivity/grilling"
+    ]
   },
   {
     "id": "shared-skill-deploy-failure",
     "prompt": "Claude Codeにshared skillsが見えない。dotfilesのskills-dir pluginとdeploy先を検証して",
-    "expected": ["agent-management/skill-maintenance"]
-  },
-  {
-    "id": "meeting-agenda-from-slack",
-    "prompt": "Slack threadとNotionの情報から、MTGの目的、前提、確認事項、時間配分、出口が揃ったシンプルなアジェンダを作って",
-    "expected": ["productivity/meeting-agenda"]
-  },
-  {
-    "id": "daily-task-triage",
-    "prompt": "今日の仕事を整理して、優先3件と次の一手、完了条件を決めたい",
-    "expected": ["productivity/daily-task-triage"]
-  },
-  {
-    "id": "task-lifecycle-create-and-track",
-    "prompt": "新しいCodexタスクを作成して、未完了一覧にも登録して",
-    "expected": ["productivity/task-lifecycle"]
-  },
-  {
-    "id": "async-workflow-operations-completion",
-    "prompt": "Pub/Sub workerとcallbackを使う非同期Workflowが終わったか、artifactとjob状態まで確認して",
-    "expected": ["software-development/async-workflow-operations"]
-  },
-  {
-    "id": "notion-workspace-context-readonly",
-    "prompt": "studio配下のrepoで実装する前に、ローカルNotionの既存メモを読んで文脈を確認して",
-    "expected": ["knowledge-management/notion-workspace-context"]
+    "expected": [
+      "agent-management/skill-maintenance"
+    ]
   },
   {
     "id": "notion-workspace-maintenance-local-markdown",
     "prompt": "確認済みの知見をローカルNotionのMarkdownと_indexに残して",
-    "expected": ["knowledge-management/notion-workspace-maintenance"]
+    "expected": [
+      "knowledge-management/notion-workspace-maintenance"
+    ]
   },
   {
     "id": "notion-workspace-post-merge-update",
     "prompt": "作業branchで判明した知見はローカルNotionへまだ書かず、mainへmergeした後に既定branchを読み直して更新して",
-    "expected": ["knowledge-management/notion-workspace-maintenance"]
+    "expected": [
+      "knowledge-management/notion-workspace-maintenance"
+    ]
   },
   {
     "id": "notion-workspace-maintenance-behavior-mismatch",
     "prompt": "検証中にローカルNotionの説明と実際のコードの挙動が食い違うと分かった。根拠を整理して訂正を提案して",
-    "expected": ["knowledge-management/notion-workspace-maintenance"]
+    "expected": [
+      "knowledge-management/notion-workspace-maintenance"
+    ]
   },
   {
     "id": "notion-workspace-retention-decision",
     "prompt": "PRごとのdev検証レポートやjob IDまでローカルNotionに保存すべきか、正本と実行証跡を分けて判断したい",
-    "expected": ["knowledge-management/notion-workspace-maintenance"]
+    "expected": [
+      "knowledge-management/notion-workspace-maintenance"
+    ]
   },
   {
     "id": "notion-workspace-git-boundary",
     "prompt": "製品repoの実装と一緒にローカルNotionも更新した。既存変更を巻き込まず、stageとlocal commitとSaaS同期の承認を分けたい",
-    "expected": ["knowledge-management/notion-workspace-maintenance"]
+    "expected": [
+      "knowledge-management/notion-workspace-maintenance"
+    ]
   },
   {
-    "id": "git-worktree-cleanup-audit",
-    "prompt": "無駄なworktreeが残っていないか確認して、消してよさそうなものを分類して",
-    "expected": ["software-development/git-worktree-cleanup"]
-  },
-  {
-    "id": "docker-worktree-cleanup",
-    "prompt": "Dockerの仮想ディスクとvolumeが肥大化している。古いworktreeとCompose環境を対応付けて、安全な削除候補を整理して",
-    "expected": ["software-development/docker-worktree-cleanup"]
-  },
-  {
-    "id": "local-docker-troubleshooting",
-    "prompt": "macOSのDocker ComposeでPlaywrightのChromium検証が落ちる。既存環境を壊さずに切り分けて",
-    "expected": ["software-development/local-docker-troubleshooting"]
-  },
-  {
-    "id": "git-workflow-safe-push",
-    "prompt": "この変更をbranchを切ってcommitして、pushからPR作成まで安全に進めて",
-    "expected": ["software-development/git-workflow"]
-  },
-  {
-    "id": "implementation-plan-closeout",
-    "prompt": "docs/plansに実装プランを作って進め、完了したらdesignかADRへ正本を昇格し、ローカルNotionとの整合を確認してbranchとworktreeまで片付けたい",
-    "expected": ["software-development/git-workflow", "software-development/git-worktree-cleanup", "knowledge-management/notion-workspace-maintenance"],
-    "max_rank": 3
+    "id": "notion-local-read",
+    "prompt": "ローカルNotionの既存メモを読み取り専用で調査して",
+    "expected": [
+      "knowledge-management/notion-workspace-maintenance"
+    ]
   }
 ]

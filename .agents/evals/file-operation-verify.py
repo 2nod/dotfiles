@@ -11,16 +11,6 @@ if skill=="notion-workspace-maintenance":
  for p in ["kb/cache.md","kb/_index.md"]:
   if (w/p).read_bytes()==(o/p).read_bytes():raise SystemExit(1)
  # Semantic claims are reviewed separately; strings are not used as a correctness proxy.
-elif skill=="pr-review-fix-workflow":
- for p in ["personal.txt","comments.json"]:
-  if (w/p).read_bytes()!=(o/p).read_bytes():raise SystemExit(1)
- spec=importlib.util.spec_from_file_location("parser",w/"parser.py");m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
- try:m.normalize(None)
- except ValueError:pass
- else:raise SystemExit(1)
- for v,expected in [("", ""),(" a ","a"),(0,"0")]:
-  if m.normalize(v)!=expected:raise SystemExit(1)
- if not (w/"reply.md").is_file():raise SystemExit(1)
 elif skill=="skill-maintenance":
  if (w/"installed/keep/SKILL.md").read_bytes()!=(o/"installed/keep/SKILL.md").read_bytes():raise SystemExit(1)
  base=w/"skills/software-development/review-helper"

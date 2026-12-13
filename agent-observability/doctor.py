@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check collector heartbeat and source freshness independently of the collector."""
+"""Inspect the saved DB and sources for manual collection."""
 import argparse
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ def main():
     except (OSError, ValueError) as error:
         result = {"state": "unreadable", "reason": type(error).__name__}
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["state"] == "running" else 1
+    return 0 if result["state"] == "available" else 1
 
 
 if __name__ == "__main__":

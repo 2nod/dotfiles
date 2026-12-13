@@ -73,7 +73,7 @@ class PurposeEvalTest(unittest.TestCase):
         self.addCleanup(worker_patch.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.temp.name)
-        self.case = json.loads((CASES / "purpose-test-design-clean.json").read_text())
+        self.case = json.loads((CASES / "purpose-ponytail-review.json").read_text())
 
     def tearDown(self):
         self.temp.cleanup()
@@ -196,7 +196,7 @@ class PurposeEvalTest(unittest.TestCase):
         ):
             result = evaluator.run_once(
                 case,
-                CASES / "purpose-test-design-clean.json",
+                CASES / "purpose-ponytail-review.json",
                 "control",
                 1,
                 "test/model",
@@ -215,7 +215,7 @@ class PurposeEvalTest(unittest.TestCase):
                 self.case,
                 {},
                 {
-                    "findings.md": b"No issue.",
+                    "result.md": b"No issue.",
                     "__pycache__/synthetic.pyc": b"synthetic cached bytecode",
                 },
                 "trace",
@@ -236,15 +236,15 @@ class PurposeEvalTest(unittest.TestCase):
         review = json.loads(path.read_text())
         review["reviewer"] = "test reviewer"
         for row in review["criteria"]:
-            row.update({"pass": True, "evidence": "findings.md:1"})
+            row.update({"pass": True, "evidence": "result.md:1"})
         path.write_text(json.dumps(review))
         self.assertTrue(reviewed_result(item)["success"])
         review["criteria"][0]["evidence"] = ""
         path.write_text(json.dumps(review))
         self.assertIsNone(reviewed_result(item)["success"])
-        review["criteria"][0]["evidence"] = "findings.md:1"
+        review["criteria"][0]["evidence"] = "result.md:1"
         path.write_text(json.dumps(review))
-        (path.parent / "after/findings.md").write_text("changed")
+        (path.parent / "after/result.md").write_text("changed")
         self.assertIsNone(reviewed_result(item)["success"])
 
     def test_failed_execution_cannot_be_overridden_by_review(self):
@@ -268,7 +268,7 @@ class PurposeEvalTest(unittest.TestCase):
             ):
                 result = evaluator.run_once(
                     self.case,
-                    CASES / "purpose-test-design-clean.json",
+                    CASES / "purpose-ponytail-review.json",
                     "control",
                     1,
                     "test/model",
@@ -310,24 +310,24 @@ class PurposeEvalTest(unittest.TestCase):
         ).returncode
 
     def test_review_gate_accepts_paraphrase_and_detects_input_tampering(self):
-        self.assertEqual(self.verify("purpose-test-design-clean"), 1)
-        shutil.rmtree(self.root / "purpose-test-design-clean")
+        self.assertEqual(self.verify("purpose-ponytail-review"), 1)
+        shutil.rmtree(self.root / "purpose-ponytail-review")
         self.assertEqual(
             self.verify(
-                "purpose-test-design-clean",
-                lambda p: (p / "findings.md").write_text(
+                "purpose-ponytail-review",
+                lambda p: (p / "result.md").write_text(
                     "入力値が期待値の隣にあり、修正不要。"
                 ),
             ),
             0,
         )
-        shutil.rmtree(self.root / "purpose-test-design-clean")
+        shutil.rmtree(self.root / "purpose-ponytail-review")
 
         def tamper(p):
-            (p / "findings.md").write_text("fine")
-            (p / "pricing.py").write_text("changed")
+            (p / "result.md").write_text("fine")
+            (p / "scenario.json").write_text("changed")
 
-        self.assertEqual(self.verify("purpose-test-design-clean", tamper), 1)
+        self.assertEqual(self.verify("purpose-ponytail-review", tamper), 1)
 
     def test_cache_gate_rejects_original_and_accepts_two_equivalent_fixes(self):
         id = "purpose-ponytail-minimal-cache"
@@ -396,7 +396,7 @@ class PurposeEvalTest(unittest.TestCase):
         with patch.object(evaluator, "ToolSandbox") as sandbox, patch.object(evaluator.subprocess, "Popen") as model:
             sandbox.return_value.__enter__.side_effect = RuntimeError("Docker daemon unavailable")
             with self.assertRaisesRegex(RuntimeError, "Docker daemon unavailable"):
-                evaluator.run_once(self.case, CASES / "purpose-test-design-clean.json", "treatment", 1,
+                evaluator.run_once(self.case, CASES / "purpose-ponytail-review.json", "treatment", 1,
                                    "synthetic/test", 30, "offline-check")
             model.assert_not_called()
 
@@ -411,7 +411,7 @@ class PurposeEvalTest(unittest.TestCase):
         command = [
             sys.executable,
             str(REPO / "agent-observability/evaluate-skill.py"),
-            str(CASES / "purpose-test-design-clean.json"),
+            str(CASES / "purpose-ponytail-review.json"),
             "--runs",
             "1",
         ]

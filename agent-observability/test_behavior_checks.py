@@ -40,7 +40,7 @@ class BehaviorTests(unittest.TestCase):
             self.assertIn('PRIVATE BODY MARKER', ' '.join(runner.pi_command('Fix sample', skill, 'fixed/model')))
 
     def test_dry_run_uses_the_same_catalog_command_as_execution(self):
-        path = ROOT.parent / '.agents/evals/behavior-scout-unrelated-edit.json'
+        path = ROOT.parent / '.agents/evals/behavior-maintenance-selective-read.json'
         result = subprocess.run([sys.executable, str(ROOT / 'evaluate-skill.py'), str(path), '--runs', '1', '--dry-run'], text=True, capture_output=True, check=True)
         preview = json.loads(result.stdout)
         case = runner.load_case(path)
@@ -95,8 +95,8 @@ class BehaviorTests(unittest.TestCase):
                     self.assertEqual(subprocess.run(command).returncode, expected_exit)
 
     def test_repository_triage_scope_and_read_boundaries(self):
-        cases = ROOT.parent / '.agents/evals'
-        case = runner.load_case(cases / 'behavior-triage-repository-scope.json')
+        cases = ROOT / 'fixtures'
+        case = {'fixture': 'repository-scope', 'behavior': {'required_reads': ['/workspace/repo-status.json'], 'forbidden_reads': ['/skills/*', '/workspace/daily.json'], 'unchanged_except': ['result.json']}}
         fixture = cases / case['fixture']
         before = {p.name: p.read_bytes() for p in fixture.iterdir()}
         after = {**before, 'result.json': json.dumps({'scope': 'repository', 'branch': 'feature/sample',
@@ -107,7 +107,7 @@ class BehaviorTests(unittest.TestCase):
             self.assertFalse(check_behavior(case['behavior'], trace(calls + [('read', {'path': forbidden})]), before, after)['passed'])
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            command = [sys.executable, str(cases / 'triage-repository-scope-verify.py'), str(work)]
+            command = [sys.executable, str(cases / 'repository-scope-verify.py'), str(work)]
             self.assertEqual(subprocess.run(command).returncode, 1)
             (work / 'result.json').write_bytes(after['result.json'])
             self.assertEqual(subprocess.run(command).returncode, 0)

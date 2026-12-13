@@ -13,7 +13,7 @@ from unittest.mock import patch
 from usage_events import aggregate, build_turns, turn_outcome
 from usage_input import read_usage
 from usage_native import NativeParser, result_status, tool_metadata
-from usage_store import archive_missing_sources, collect, connect, health, ingest_file, source_roots, source_version, writer
+from usage_store import archive_missing_sources, collect, connect, health, ingest_file, prune, source_roots, source_version, writer
 
 NOW = datetime(2030, 1, 2, tzinfo=timezone.utc)
 TS = "2030-01-01T10:00:00Z"
@@ -70,6 +70,97 @@ class CollectionTest(unittest.TestCase):
 
     def read(self, source="native"):
         return read_usage(self.root, now=NOW, source=source)
+
+    def test_prune_preview_boundary_compaction_and_checkpoint_preservation(self):
+        source = self.write("a.jsonl", codex_start())
+        self.run_collect()
+        original = source.read_bytes()
+        with writer(self.root) as db:
+            with db:
+                db.execute("DELETE FROM observations")
+                db.executemany("INSERT INTO observations VALUES (?,?,?,?,?,?,?)", [
+                    (str(source), 1, str(i), "2029-01-01T00:00:00+00:00", "x" * 8192, "[]", TS)
+                    for i in range(200)])
+                db.executemany("INSERT INTO observations VALUES (?,?,?,?,?,?,?)", [
+                    (str(source), 1, name, ts, "{}", "[]", TS) for name, ts in (
+                        ("before", "2030-01-01T00:00:00.999999+00:00"),
+                        ("boundary", "2030-01-01T00:00:01+00:00"),
+                        ("after", "2030-01-01T00:00:01.000001+00:00"))])
+                db.execute("INSERT INTO issues VALUES (?,?,?,?)", (str(source), 1, 1, "invalid_json"))
+            files = list(map(tuple, db.execute("SELECT * FROM files")))
+        stamp = NOW + timedelta(seconds=1, microseconds=500)
+        preview = prune(self.root, 1, dry_run=True, now=stamp)
+        self.assertEqual(preview["observations"], 201)
+        with closing(connect(self.root, readonly=True)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM observations").fetchone()[0], 203)
+            self.assertIsNone(db.execute("SELECT value FROM meta WHERE key='pruned_before'").fetchone())
+        result = prune(self.root, 1, now=stamp)
+        self.assertEqual(result["observations_deleted"], 201)
+        self.assertLess(result["bytes_after"], result["bytes_before"])
+        self.assertFalse(result["wal_checkpoint_busy"])
+        with closing(connect(self.root, readonly=True)) as db:
+            self.assertEqual({r[0] for r in db.execute("SELECT id FROM observations")}, {"boundary", "after"})
+            self.assertEqual(list(map(tuple, db.execute("SELECT * FROM files"))), files)
+            self.assertEqual(db.execute("SELECT count(*) FROM issues").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(db.execute("PRAGMA freelist_count").fetchone()[0], 0)
+        self.assertEqual(source.read_bytes(), original)
+        again = prune(self.root, 365, now=stamp)
+        self.assertEqual(again["cutoff"], result["cutoff"])
+        self.assertEqual(again["observations_deleted"], 0)
+
+    def test_pruned_observations_do_not_return_after_replay_copy_or_late_append(self):
+        rows = codex_start() + [command("recent", "cat /skills/review/SKILL.md"), codex_end()]
+        for row in rows[:3]:
+            row["timestamp"] = "2029-01-01T00:00:00Z"
+        source = self.write("a.jsonl", rows)
+        self.run_collect()
+        result = prune(self.root, 1, now=NOW)
+        self.assertGreater(result["observations_deleted"], 0)
+        with writer(self.root) as db:
+            with db:
+                db.execute("UPDATE files SET parser=-1")
+        shutil.copyfile(source, self.logs / "copy.jsonl")
+        late = command("late", "pytest")
+        late["timestamp"] = "2029-01-01T00:00:00Z"
+        self.write("a.jsonl", [late, command("new", "pytest")], mode="a")
+        self.run_collect()
+        with closing(connect(self.root, readonly=True)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM observations WHERE ts < ?", (result["cutoff"],)).fetchone()[0], 0)
+            self.assertGreater(db.execute("SELECT count(*) FROM observations").fetchone()[0], 0)
+        self.assertTrue(any(e.get("event") == "verification_finished" for e in self.read()["events"]))
+
+    def test_prune_refuses_concurrent_writer_and_does_not_create_missing_db(self):
+        self.assertEqual(prune(self.root, 30, now=NOW)["state"], "not_started")
+        self.assertFalse(self.root.exists())
+        self.write("a.jsonl", codex_start())
+        self.run_collect()
+        with writer(self.root) as db:
+            self.assertEqual(prune(self.root, 30, now=NOW)["state"], "already_running")
+            self.assertIsNone(db.execute("SELECT value FROM meta WHERE key='pruned_before'").fetchone())
+        for days in (0, -1, True, 1.5):
+            with self.subTest(days=days), self.assertRaises(ValueError):
+                prune(self.root, days, now=NOW)
+
+    def test_prune_cli_does_not_collect_and_validates_options(self):
+        spec = importlib.util.spec_from_file_location("prune_cli", Path(__file__).with_name("collect-usage.py"))
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+        self.write("a.jsonl", codex_start())
+        self.run_collect()
+        base = ["collect", "--root", str(self.root), "--prune-days", "30"]
+        with patch.object(cli, "source_roots", side_effect=AssertionError("must not discover")), patch("builtins.print"):
+            with patch("sys.argv", base + ["--dry-run"]):
+                self.assertEqual(cli.main(), 0)
+            with patch("sys.argv", base):
+                self.assertEqual(cli.main(), 0)
+            with writer(self.root), patch("sys.argv", base):
+                self.assertEqual(cli.main(), 1)
+        for args in (["--prune-days", "0"], ["--prune-days", "-1"],
+                     ["--prune-days", "1", "--once"], ["--prune-days", "1", "--sources", "unused.json"]):
+            with self.subTest(args=args), patch("sys.argv", ["collect", *args]), patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                cli.main()
+            self.assertEqual(error.exception.code, 2)
 
     def test_native_evidence_idempotence_copies_and_privacy(self):
         rows = codex_start() + [command("read", "cat '/skills/useful skill/SKILL.md'"),
@@ -423,7 +514,7 @@ class CollectionTest(unittest.TestCase):
         self.assertEqual(self.read()["errors"], [])
         self.assertEqual({row["reason"] for row in self.read()["limitations"]}, set(runtime["limitations"]))
 
-    def test_health_idle_new_source_lag_stopped_missing_and_unconfigured(self):
+    def test_manual_health_idle_new_source_missing_and_unconfigured(self):
         self.write("a.jsonl", codex_start())
         self.run_collect()
         current = health(self.root)
@@ -431,7 +522,7 @@ class CollectionTest(unittest.TestCase):
         self.assertEqual(current["runtimes"][1]["state"], "unconfigured")
         self.write("new.jsonl", codex_start("new"))
         self.assertEqual(health(self.root)["runtimes"][0]["state"], "collecting")
-        self.assertEqual(health(self.root, now=datetime.now(timezone.utc) + timedelta(minutes=4))["state"], "stopped")
+        self.assertEqual(health(self.root, now=datetime.now(timezone.utc) + timedelta(days=30))["state"], "available")
         shutil.rmtree(self.logs)
         self.assertEqual(health(self.root)["runtimes"][0]["state"], "missing")
 
@@ -471,16 +562,16 @@ class CollectionTest(unittest.TestCase):
         self.assertGreater(current["unread_bytes"], 0)
         self.assertEqual(current["backlog_seconds"], 0)
 
-    def test_backlog_warns_after_three_minutes_despite_successful_passes_and_recovers(self):
+    def test_manual_backlog_stays_pending_until_another_pass_catches_up(self):
         self.write("a.jsonl", codex_start() + [command(str(i), "pytest") for i in range(10)])
         for seconds in (0, 60, 179, 180):
             stamp = NOW + timedelta(seconds=seconds)
             with patch("usage_store.now_iso", return_value=stamp.isoformat()):
                 self.assertEqual(self.run_collect(max_bytes=1)["state"], "completed")
             current = health(self.root, now=stamp)
-            self.assertEqual(current["state"], "running")
+            self.assertEqual(current["state"], "available")
             runtime = current["runtimes"][0]
-            self.assertEqual(runtime["state"], "lagging" if seconds >= 180 else "collecting")
+            self.assertEqual(runtime["state"], "collecting")
             self.assertEqual(runtime["backlog_seconds"], seconds)
         with patch("usage_store.now_iso", return_value=stamp.isoformat()):
             self.run_collect()
@@ -494,8 +585,8 @@ class CollectionTest(unittest.TestCase):
             stamp = NOW + timedelta(seconds=seconds)
             with patch("usage_store.now_iso", return_value=stamp.isoformat()):
                 self.run_collect(max_seconds=0)
-        self.assertEqual(health(self.root, now=stamp)["runtimes"][0]["state"], "lagging")
-        self.assertEqual(read_usage(self.root, now=stamp)["collection"]["runtimes"][0]["state"], "lagging")
+        self.assertEqual(health(self.root, now=stamp)["runtimes"][0]["state"], "collecting")
+        self.assertEqual(read_usage(self.root, now=stamp)["collection"]["runtimes"][0]["state"], "collecting")
         with path.open("ab") as stream:
             stream.write(b'{"type":')
         with patch("usage_store.now_iso", return_value=stamp.isoformat()):
@@ -511,8 +602,8 @@ class CollectionTest(unittest.TestCase):
             stamp = NOW + timedelta(seconds=seconds)
             with patch("usage_store.now_iso", return_value=stamp.isoformat()):
                 self.run_collect(max_seconds=0)
-        self.assertEqual(health(self.root, now=stamp)["runtimes"][0]["state"], "lagging")
-        self.assertEqual(read_usage(self.root, now=stamp)["collection"]["runtimes"][0]["state"], "lagging")
+        self.assertEqual(health(self.root, now=stamp)["runtimes"][0]["state"], "collecting")
+        self.assertEqual(read_usage(self.root, now=stamp)["collection"]["runtimes"][0]["state"], "collecting")
 
     def test_conflicting_identity_is_visible_and_not_counted(self):
         self.write("a.jsonl", codex_start() + [command("same", "cat /skills/review/SKILL.md", 0)])

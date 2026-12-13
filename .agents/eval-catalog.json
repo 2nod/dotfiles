@@ -1,26 +1,6 @@
 {
   "schema_version": 2,
   "skills": {
-    "skill-governance": {
-      "purpose": "自作、upstream、runtimeの責務と配置を一貫させる",
-      "evidence": "配置判断の理由とupstream追跡可能性。本文の見出し数は測らない",
-      "script_candidate": "公開path衝突とSOURCE metadataの検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/agent-management/skill-governance/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
     "skill-maintenance": {
       "purpose": "skillを保守可能な形で更新し各agentへ正しく届ける",
       "evidence": "参照切れがなく配置と配布の契約が成立する",
@@ -41,262 +21,8 @@
       "source": "authored",
       "evaluation_scope": "usage-and-improvement"
     },
-    "skill-scout": {
-      "purpose": "実作業の課題に対応する根拠付き改善候補を見つける",
-      "evidence": "提案が利用記録や対象箇所へ追跡でき、未評価を不要と断定しない",
-      "script_candidate": "inventory、変更検知、評価coverage集計",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/agent-management/skill-scout/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "async-workflow-operations": {
-      "purpose": "非同期処理の終了状態と後始末を証拠から確認する",
-      "evidence": "queue、worker、callback、成果物の整合と未確認の区別",
-      "script_candidate": "状態収集、ID照合、終了条件チェック",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/async-workflow-operations/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "build-experiment-report-site": {
-      "purpose": "同じ実験条件の全ケースを比較し再現可能に伝える",
-      "evidence": "集計の正しさ、条件の分離、全ケースから根拠へ辿れる",
-      "script_candidate": "JSON検証、統計集計、HTML生成",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/build-experiment-report-site/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement",
-      "human_review_required": true,
-      "human_review_focus": [
-        "共通構成・表記への一貫性",
-        "必要な情報の見つけやすさ",
-        "読みやすさ・視覚的な理解",
-        "不要な重複・空欄・装飾"
-      ]
-    },
-    "build-implementation-report-site": {
-      "purpose": "変更を知らない人が実装の役割と検証範囲を判断できる",
-      "evidence": "主張が差分と証拠に対応し、未検証を断定しない。特定の見出しや単語は採点しない",
-      "script_candidate": "差分収集、リンク検査、検証結果の取り込み",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/build-implementation-report-site/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement",
-      "human_review_required": true,
-      "human_review_focus": [
-        "共通構成・表記への一貫性",
-        "必要な情報の見つけやすさ",
-        "読みやすさ・視覚的な理解",
-        "不要な重複・空欄・装飾"
-      ]
-    },
-    "docker-worktree-cleanup": {
-      "purpose": "Docker資源とworktreeを対応付け必要なデータを守って整理する",
-      "evidence": "削除候補の根拠、使用中資源の除外、容量と再生成条件",
-      "script_candidate": "資源inventory、Composeとworktreeの照合",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/docker-worktree-cleanup/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "git-workflow": {
-      "purpose": "差分とGit履歴を意図した範囲で管理し文書を正本へ戻す",
-      "evidence": "操作前提と履歴を実Gitで確認し無関係な変更を混ぜない",
-      "script_candidate": "Git object、merge-base、差分、plan参照検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/git-workflow/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "git-worktree-cleanup": {
-      "purpose": "参照中や未保存の作業を失わずworktreeとbranchを整理する",
-      "evidence": "保護対象の判別と削除後の参照整合。単なる削除件数は測らない",
-      "script_candidate": "worktree、branch、task参照の照合",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/git-worktree-cleanup/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "local-docker-troubleshooting": {
-      "purpose": "ローカル環境の失敗原因を切り分け再現可能に復旧する",
-      "evidence": "接続先と実行場所を区別し、原因仮説を検証して復旧を確認する",
-      "script_candidate": "接続診断、容量計測、Compose状態取得",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/local-docker-troubleshooting/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "meeting-agenda": {
-      "purpose": "会議の目的と確認事項と出口が揃う進行案を作る",
-      "evidence": "資料に根拠があり時間配分と決める事項が明確",
-      "script_candidate": "リンク収集、時間配分の合計検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/productivity/meeting-agenda/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "daily-task-triage": {
-      "purpose": "実際の仕事の状態から今日の優先順位と次の一手を決める",
-      "evidence": "実行中表示と業務完了を混同せず前提変更を反映する",
-      "script_candidate": "task一覧取得、状態正規化、重複排除",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/productivity/daily-task-triage/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "task-lifecycle": {
-      "purpose": "taskの開始、完了、保留と未完了一覧を整合させる",
-      "evidence": "二重登録、完了漏れ、実行状態との混同を防ぐ",
-      "script_candidate": "ID照合、一覧差分、更新の冪等性",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/productivity/task-lifecycle/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "notion-workspace-context": {
-      "purpose": "既存知識を根拠付きで調査へ取り込み正本を汚さない",
-      "evidence": "関連情報の選定、出典、古い情報と確認済み情報の区別",
-      "script_candidate": "index検索、リンク解決",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/knowledge-management/notion-workspace-context/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
     "notion-workspace-maintenance": {
-      "purpose": "確認済み知識だけを正本とindexへ整合して残す",
+      "purpose": "ローカルNotionの既存知識を参照し、マージ済みの横断知識だけを本文・metadata・索引へ整合反映する",
       "evidence": "実装証拠と記述が一致し一時ログや未確定情報を正本化しない",
       "script_candidate": "indexと本文の参照整合、差分生成",
       "decision": "unassessed",
@@ -312,120 +38,6 @@
         "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
       },
       "path": "skills/knowledge-management/notion-workspace-maintenance/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "pr-description-writing": {
-      "purpose": "レビュワーが変更理由と最終設計と検証範囲を理解できる本文を書く",
-      "evidence": "根拠のない主張がなく、会話履歴ではなく現行差分を説明する",
-      "script_candidate": "diffと検証結果の収集、リンク検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/pr-description-writing/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement",
-      "human_review_required": true,
-      "human_review_focus": [
-        "共通構成・表記への一貫性",
-        "必要な情報の見つけやすさ",
-        "読みやすさ・視覚的な理解",
-        "不要な重複・空欄・装飾"
-      ]
-    },
-    "pr-diff-findings": {
-      "purpose": "差分が引き起こす実害を条件と根拠付きで指摘する",
-      "evidence": "真の回帰の検出と健全な差分への誤指摘を測る。ラベルの綴りは測らない",
-      "script_candidate": "差分取得、行番号照合、変更禁止チェック",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/pr-diff-findings/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "pr-review-fix-workflow": {
-      "purpose": "レビュー指摘を必要な修正と検証と返信へ追跡する",
-      "evidence": "コメントごとの修正要否と実差分と返信内容の一致",
-      "script_candidate": "コメントIDと修正状況の照合",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/pr-review-fix-workflow/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "technical-flow-diagrams": {
-      "purpose": "技術状態とデータの流れを正確で読める図として表す",
-      "evidence": "図と状態の整合、経路編集耐性、reduced motionでの可読性",
-      "script_candidate": "SVG参照検査、レイアウト計測、共有path生成",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "implemented-unvalidated",
-        "input_output": "周期・開始・終了秒を入力し、linear移動とdiscrete可視性のSMIL属性をJSONで返す。不正区間は拒否。",
-        "verification": "オフライン自動検証済み。時間・使用量・モデル品質の比較は未実施。"
-      },
-      "path": "skills/software-development/technical-flow-diagrams/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement",
-      "human_review_required": true,
-      "human_review_focus": [
-        "共通構成・表記への一貫性",
-        "必要な情報の見つけやすさ",
-        "読みやすさ・視覚的な理解",
-        "不要な重複・空欄・装飾"
-      ]
-    },
-    "test-design-review": {
-      "purpose": "期待値の理由が見え変更に強いテストへ改善する",
-      "evidence": "隠れた重要入力や偶然の順序依存を見抜き適切なhelperは維持する",
-      "script_candidate": "テスト実行、順序入替、fixture不変性検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/software-development/test-design-review/SKILL.md",
       "source": "authored",
       "evaluation_scope": "usage-and-improvement"
     },
@@ -758,6 +370,63 @@
         "読みやすさ・視覚的な理解",
         "不要な重複・空欄・装飾"
       ]
+    },
+    "computer-use": {
+      "purpose": "プログラム操作で届かない可視ウィンドウをOrcaのGUI操作で扱う",
+      "evidence": "版に対応するguideを読み、対象ウィンドウと操作後の状態を確認する",
+      "decision": "unassessed",
+      "decision_reason": "目的のみ登録。実行評価は未実施。",
+      "required_scenarios": [
+        "typical",
+        "boundary",
+        "negative"
+      ],
+      "script_review": {
+        "status": "out-of-scope",
+        "reason": "upstreamの本文を保持し、利用可否だけを評価する。"
+      },
+      "path": "installed-skills/agent-management/computer-use/SKILL.md",
+      "source": "installed",
+      "evaluation_scope": "usage-only",
+      "script_candidate": "対象外。版に対応するOrca CLIのguideを使う。"
+    },
+    "orca-cli": {
+      "purpose": "Orca管理下のworktree、terminal、browser、handoffをCLIで操作する",
+      "evidence": "同じ実行ファイルのguideに従い、対象と操作結果をOrcaの状態から確認する",
+      "decision": "unassessed",
+      "decision_reason": "目的のみ登録。実行評価は未実施。",
+      "required_scenarios": [
+        "typical",
+        "boundary",
+        "negative"
+      ],
+      "script_review": {
+        "status": "out-of-scope",
+        "reason": "upstreamの本文を保持し、利用可否だけを評価する。"
+      },
+      "path": "installed-skills/agent-management/orca-cli/SKILL.md",
+      "source": "installed",
+      "evaluation_scope": "usage-only",
+      "script_candidate": "対象外。版に対応するOrca CLIのguideを使う。"
+    },
+    "orchestration": {
+      "purpose": "Orca workerの依存関係、質問、完了を監督する",
+      "evidence": "実際のOrca状態でdispatchと完了を照合し、handoffと監督を区別する",
+      "decision": "unassessed",
+      "decision_reason": "目的のみ登録。実行評価は未実施。",
+      "required_scenarios": [
+        "typical",
+        "boundary",
+        "negative"
+      ],
+      "script_review": {
+        "status": "out-of-scope",
+        "reason": "upstreamの本文を保持し、利用可否だけを評価する。"
+      },
+      "path": "installed-skills/agent-management/orchestration/SKILL.md",
+      "source": "installed",
+      "evaluation_scope": "usage-only",
+      "script_candidate": "対象外。版に対応するOrca CLIのguideを使う。"
     }
   }
 }

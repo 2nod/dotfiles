@@ -1,14 +1,12 @@
 # Agent Instructions
 
-Shared skills are managed in the dotfiles repository:
+## 共有スキル
 
-`~/dotfiles/.agents`
+管理元は `~/dotfiles/.agents`。配置・配布・保守の入口は同ディレクトリの `README.md`、名前と用途の正本は各 `SKILL.md` のfrontmatter。
 
-When the user names a skill, or when a task clearly matches a skill description, read the matching `SKILL.md` and follow it for that turn. The skill description is the primary trigger signal.
-
-When using a skill, briefly state which skill is being used and why. Keep it to one short line, for example: `Using skill: <category>/<skill-name> — <one short phrase>`.
-
-Use `~/dotfiles/.agents/README.md` as the source of truth for the current shared skill list and management workflow.
+- ユーザーの明示指定、またはdescriptionと依頼が明確に一致したturnで使う。
+- 適用時はスキル名と用途を一行で伝える。
+- `SKILL.md` を読み、必要な参照・script・templateだけを使う。
 
 ## UI copy
 
@@ -27,7 +25,7 @@ When using official pstack, read `docs/harness/claude-code.md` in the plugin roo
 
 ## 実装・実験レポート
 
-HTMLまたはSite形式のレポートをユーザーが明示的に依頼した場合だけ、実装は `software-development/build-implementation-report-site`、比較実験は `software-development/build-experiment-report-site` を使う。
+HTMLまたはSite形式の実装・比較実験レポートは、ユーザーが明示的に依頼した場合だけ作る。
 
 - 通常の実装・修正・テスト・実験の依頼だけではHTMLレポートを作らない。
 - 必要な検証を行い、結果と未検証事項をチャットで簡潔に伝える。再確認に必要なログを残す。

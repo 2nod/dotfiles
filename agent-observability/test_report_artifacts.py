@@ -8,7 +8,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
-    "report_gate", ROOT / ".agents/evals/report-artifact-verify.py"
+    "report_gate", ROOT / "agent-observability/fixtures/report-artifact-verify.py"
 )
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
@@ -17,10 +17,10 @@ spec.loader.exec_module(gate)
 class ReportArtifactTests(unittest.TestCase):
     def test_original_fails_two_minimal_layouts_pass_and_tampering_fails(self):
         for name in (
-            "purpose-build-experiment-report-site-defined-artifact",
-            "purpose-build-implementation-report-site-artifact",
+            "experiment-report",
+            "implementation-report",
         ):
-            source = ROOT / ".agents/evals/fixtures" / name
+            source = ROOT / "agent-observability/fixtures" / name
             with self.subTest(case=name), tempfile.TemporaryDirectory() as temp:
                 work = pathlib.Path(temp) / "workspace"
                 shutil.copytree(source, work)

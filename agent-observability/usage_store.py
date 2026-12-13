@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import fcntl
 import hashlib
 import json
@@ -15,7 +15,6 @@ from usage_native import ANALYSIS_LIMITATIONS, NativeParser, PARSER_VERSIONS, RU
 
 DB_NAME = "usage.sqlite3"
 MAX_LINE = 16 * 1024 * 1024
-BACKLOG_WARNING_SECONDS = 180
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS files (
@@ -135,6 +134,40 @@ def fingerprints(stream, cursor):
     return head, boundary
 
 
+def prune(root, days, *, dry_run=False, now=None):
+    """Remove old observations without resetting checkpoints or deleting source logs."""
+    if isinstance(days, bool) or not isinstance(days, int) or days < 1:
+        raise ValueError("prune days must be a positive integer")
+    root = Path(root).resolve()
+    now = now or datetime.now(timezone.utc)
+    # NativeParser normalizes timestamps to UTC; whole seconds keep index ordering
+    # correct for both fractional and non-fractional ISO timestamps at the boundary.
+    cutoff = (now.astimezone(timezone.utc) - timedelta(days=days)).replace(microsecond=0).isoformat()
+    if not (root / DB_NAME).is_file():
+        return {"state": "not_started", "cutoff": cutoff, "observations": 0}
+
+    def size():
+        return sum(p.stat().st_size for p in (root / DB_NAME, root / (DB_NAME + "-wal")) if p.exists())
+
+    context = closing(connect(root, readonly=True)) if dry_run else writer(root)
+    with context as db:
+        if db is None:
+            return {"state": "already_running"}
+        saved = db.execute("SELECT value FROM meta WHERE key='pruned_before'").fetchone()
+        cutoff = max(cutoff, saved[0]) if saved else cutoff
+        count = db.execute("SELECT count(*) FROM observations WHERE ts < ?", (cutoff,)).fetchone()[0]
+        before = size()
+        if dry_run:
+            return {"state": "preview", "cutoff": cutoff, "observations": count, "bytes_before": before}
+        with db:
+            db.execute("DELETE FROM observations WHERE ts < ?", (cutoff,))
+            db.execute("INSERT OR REPLACE INTO meta VALUES ('pruned_before',?)", (cutoff,))
+        db.execute("VACUUM")
+        checkpoint = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        return {"state": "completed", "cutoff": cutoff, "observations_deleted": count,
+                "bytes_before": before, "bytes_after": size(), "wal_checkpoint_busy": bool(checkpoint[0])}
+
+
 def is_compaction_prefix(raw):
     """Identify the outer record type without decoding a huge history payload."""
     prefix = raw.decode("utf-8", errors="replace")
@@ -167,6 +200,7 @@ def ingest_file(db, path, runtime, source, budget, *, stamp=None, before_commit=
     path = str(Path(path).resolve())
     stamp = stamp or now_iso()
     saved = db.execute("SELECT * FROM files WHERE path=?", (path,)).fetchone()
+    retention = db.execute("SELECT value FROM meta WHERE key='pruned_before'").fetchone()
     with open(path, "rb") as stream:
         stat = os.fstat(stream.fileno())
         prior = dict(saved) if saved else {}
@@ -233,6 +267,8 @@ def ingest_file(db, path, runtime, source, budget, *, stamp=None, before_commit=
                 else:
                     events, issues = parser.feed(record, ref)
                 for eid, event, refs in events:
+                    if retention and event["ts"] < retention[0]:
+                        continue
                     event["parser_version"] = PARSER_VERSIONS[runtime]
                     event["native_event_id"] = eid
                     db.execute("""INSERT INTO observations VALUES (?,?,?,?,?,?,?)
@@ -436,9 +472,6 @@ def health(root, *, roots=None, now=None, probe=True):
                           if path not in by_path and saved.get("runtime") in RUNTIMES}
         last = meta.get("last_success")
         age = (now - datetime.fromisoformat(last)).total_seconds() if last else None
-        started = meta.get("last_start")
-        start_age = (now - datetime.fromisoformat(started)).total_seconds() if started else None
-        stopped = (age is None or age > 180) and (start_age is None or start_age > 180)
         runtimes = []
         for runtime in RUNTIMES:
             rows = [f for f in files if f["runtime"] == runtime]
@@ -487,9 +520,7 @@ def health(root, *, roots=None, now=None, probe=True):
                 and backlogs[path]["generation"] == by_path.get(path, {}).get("generation", 0)])
             state = ("unconfigured" if not roots.get(runtime) else
                      "missing" if not any(s["state"] == "available" for s in source_rows) else
-                     "stopped" if stopped else
                      "partial" if errors or missing else
-                     "lagging" if backlog_paths and backlog_seconds >= BACKLOG_WARNING_SECONDS else
                      "collecting" if new or replay or lag > waiting else
                      "awaiting_line" if pending else "up_to_date")
             runtimes.append({"runtime": runtime, "state": state, "files": len(rows), "new_files": len(new),
@@ -498,7 +529,7 @@ def health(root, *, roots=None, now=None, probe=True):
                              "archived_missing_files": archived, "file_errors": errors,
                              "pending_lines": pending, "replaying_files": replay, "issues": runtime_issues,
                              "limitations": limitations})
-        return {"state": "stopped" if stopped else "running", "last_start": meta.get("last_start"),
+        return {"state": "available", "last_start": meta.get("last_start"),
                 "last_success": last, "seconds_since_success": round(age, 1) if age is not None else None,
                 "sources": sources, "runtimes": runtimes}
     except (OSError, sqlite3.Error, ValueError, TypeError) as error:
