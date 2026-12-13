@@ -30,7 +30,7 @@
 
 Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = false` です。work の差分は [work-colima.nix](work-colima.nix) に分離しています。
 
-常駐機として運用するプロファイルでは、`extraModules` で [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn` を有効化します（既定は無効）。`personal` は個人 Mac（`desktop = true`・通常電源）、`work` は仕事 Mac（`desktop = true`・Colima 強化）、`agent-host` は専用常駐機（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch` 有効）です。
+常駐機として運用するプロファイルでは、`extraModules` で [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn` を有効化します（既定は無効）。`personal` は個人 Mac（`desktop = true`・通常電源）、`work` は仕事 Mac（`desktop = true`・Colima 強化）、`agent-host-darwin` は専用常駐機（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch` 有効）です。
 
 ## 設定を追加・上書きする
 
