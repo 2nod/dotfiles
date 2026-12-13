@@ -2,6 +2,7 @@
 {
   imports = [
     ./agent-skills.nix
+    ./auto-switch.nix
     ./packages.nix
     ./dotfiles.nix
     ./programs

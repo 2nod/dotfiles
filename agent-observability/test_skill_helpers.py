@@ -1,21 +1,24 @@
-"""Synthetic checks for the deterministic parts of authored skill improvements."""
+"""Synthetic checks for deterministic skill maintenance helpers."""
+from importlib.machinery import SourceFileLoader
 import importlib.util
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1] / '.agents/skills'
+ROOT = Path(__file__).resolve().parents[1] / '.agents/bin'
 
 
 def load(name, relative):
-    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    path = ROOT / relative
+    loader = SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    loader.exec_module(module)
     return module
 
 
-inv = load('inventory_helper', 'agent-management/skill-maintenance/scripts/check_inventory.py')
+inv = load('inventory_helper', 'check-skill-inventory')
 
 
 class SkillHelpersTest(unittest.TestCase):

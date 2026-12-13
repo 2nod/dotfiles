@@ -1,6 +1,6 @@
-# Mac ごとのプロファイル
+# マシンごとのプロファイル
 
-[local.nix](local.nix) の属性名がプロファイル名です。[flake.nix](../../../flake.nix) はそれぞれを `darwinConfigurations.<profile>` として公開します。`local.nix` は Git 管理対象なので、秘密情報は入れません。
+[local.nix](local.nix) の属性名がプロファイル名です。[flake.nix](../../../flake.nix) は `system` に応じて、macOS（`*-darwin`）を `darwinConfigurations.<profile>`、Linux（`*-linux`）を `homeConfigurations.<profile>` として公開します。`local.nix` は Git 管理対象なので、秘密情報は入れません。
 
 ## 最小例
 
@@ -19,18 +19,27 @@
 
 | 項目 | 省略時 | 用途 |
 | --- | --- | --- |
-| `user` | 必須 | macOS のユーザー名。ホームは `/Users/<user>` |
-| `system` | `aarch64-darwin` | Intel Mac は `x86_64-darwin` を指定 |
-| `hostName` | 変更しない | hostName / computerName / localHostName をまとめて設定 |
-| `dotfilesDir` | `/Users/<user>/dotfiles` | 作業ツリーへのリンク元 |
+| `user` | 必須 | OS のユーザー名。ホームは macOS で `/Users/<user>`、Linux で `/home/<user>` |
+| `githubUser` | `user` と同じ | Git の `user.name` / GitHub noreply email に使うユーザー名（OS ユーザー名と異なる場合に指定） |
+| `system` | `aarch64-darwin` | Intel Mac は `x86_64-darwin`、Linux は `x86_64-linux` を指定 |
+| `hostName` | 変更しない | macOS の hostName / computerName / localHostName をまとめて設定 |
+| `dotfilesDir` | `<home>/dotfiles` | 作業ツリーへのリンク元 |
 | `desktop` | `true` | `false` で連絡・個人アプリ・重複端末（cmux / WezTerm）・メニューバー補助を外す |
-| `colima` | 下記の既定値 | VM の設定 |
+| `omarchy` | `false` | `true` で Omarchy 共存モード（エージェント CLI 本体・`~/.bashrc`・`omarchy-*` / `superwhisper` スキル・`herdr` フック・システム `mise` を保護） |
+| `colima` | 下記の既定値 | VM の設定（macOS 専用） |
 | `configOverrides` | なし | Home Manager の追加モジュールを返す関数 |
-| `extraModules` | `[]` | nix-darwin に追加するモジュールのリスト |
+| `extraModules` | `[]` | nix-darwin（macOS）または Home Manager（Linux）に追加するモジュールのリスト |
 
 Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = false` です。work の差分は [work-colima.nix](work-colima.nix) に分離しています。
 
-常駐機として運用するプロファイルでは、`extraModules` で [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn` を有効化します（既定は無効）。`personal` は個人 Mac（`desktop = true`・通常電源）、`work` は仕事 Mac（`desktop = true`・Colima 強化）、`agent-host-darwin` は専用常駐機（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch` 有効）です。
+常駐機として運用するプロファイルでは、`extraModules` で macOS は [darwin/always-on.nix](../darwin/always-on.nix) の `dotfiles.alwaysOn`、Linux は [home/auto-switch.nix](../home/auto-switch.nix) の `dotfiles.homeAutoSwitch` を有効化します（既定は無効）。
+
+| プロファイル | OS / 構成 | 用途 |
+| --- | --- | --- |
+| `personal` | `aarch64-darwin` (`nix-darwin`) | 個人 Mac（`desktop = true`・通常電源） |
+| `work` | `aarch64-darwin` (`nix-darwin`) | 仕事 Mac（`desktop = true`・Colima 強化） |
+| `agent-host-darwin` | `aarch64-darwin` (`nix-darwin`) | 専用常駐 Mac（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch`） |
+| `agent-host-omarchy` | `x86_64-linux` (`home-manager`) | 専用常駐 Omarchy Linux（`desktop = false`・`omarchy = true`・5 分間隔の systemd user timer `homeAutoSwitch`） |
 
 ## 設定を追加・上書きする
 

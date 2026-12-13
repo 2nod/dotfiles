@@ -48,6 +48,22 @@
       }
     ];
   };
+
+  "agent-host-omarchy" = {
+    system = "x86_64-linux";
+    user = "twonod";
+    githubUser = "2nod";
+    dotfilesDir = "/home/twonod/dotfiles";
+    desktop = false;
+    # Omarchy manages the OS, agent CLI binaries (omarchy-agent-accounts), and
+    # ~/.bashrc; Nix Home Manager owns agent configs, shared skills, and dev tools.
+    omarchy = true;
+    extraModules = [
+      {
+        dotfiles.homeAutoSwitch.enable = true;
+      }
+    ];
+  };
   # 新しい環境を追加する場合は、ここに追加してください
   # "新しいマシン名" = {
   #   user = "ユーザー名";

@@ -6,6 +6,8 @@
 }:
 let
   desktopEnabled = profile.desktop or true;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  isOmarchy = profile.omarchy or false;
 in
 {
   # Generic CLI packages that don't have a dedicated programs/<tool>/ module.
@@ -13,7 +15,6 @@ in
   home.packages = [
     pkgs.bat
     pkgs.bun
-    pkgs.mise
     pkgs.deno
     # Provides lean/lake proxies; each project selects Lean via lean-toolchain.
     pkgs.elan
@@ -23,8 +24,6 @@ in
     pkgs.ghq
     pkgs.git-worktreeinclude
     pkgs.lazygit
-    pkgs.colima
-    pkgs.docker_29
     pkgs.lazydocker
     pkgs.google-cloud-sdk
     pkgs.pnpm
@@ -42,6 +41,13 @@ in
     pkgs.wrangler
     pkgs.yazi
     pkgs.zoxide
+  ]
+  ++ lib.optionals (!isOmarchy) [
+    pkgs.mise
+  ]
+  ++ lib.optionals isDarwin [
+    pkgs.colima
+    pkgs.docker_29
   ]
   ++ lib.optionals desktopEnabled [
     pkgs.spotify

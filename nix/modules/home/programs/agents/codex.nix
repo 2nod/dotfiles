@@ -3,19 +3,14 @@
   pkgs,
   lib,
   dotfilesDir,
+  profile ? { },
   ...
 }:
 let
+  isOmarchy = profile.omarchy or false;
   codexHomeDir = "${config.home.homeDirectory}/.codex";
   codexXdgDir = "${config.xdg.configHome}/codex";
   codexDotfilesDir = "${dotfilesDir}/codex";
-
-  # Codex discovers both the authoring tree when opened in dotfiles and the
-  # deployed ~/.agents/skills tree. Keep only the deployed copies enabled.
-  localSkillsDir = ../../../../../.agents/skills;
-  localSkillFiles = builtins.filter (path: builtins.baseNameOf path == "SKILL.md") (
-    lib.filesystem.listFilesRecursive localSkillsDir
-  );
 
   # agmsg hardcodes this path for its SQLite store, team registry, and run state.
   agmsgSkillDir = "${config.home.homeDirectory}/.agents/skills/agmsg";
@@ -47,6 +42,8 @@ let
         } "$out/codex-package.json"
       '';
 
+  codexBin = if isOmarchy then "/usr/bin/codex" else "${codexPackage}/bin/codex";
+
   pstackMarketplace = "${config.xdg.dataHome}/pstack/marketplace";
 
   # Command rules shared by every Codex home. Codex loads every rules/*.rules
@@ -69,11 +66,6 @@ let
     personality = "pragmatic";
     service_tier = "default";
     project_doc_fallback_filenames = [ "CLAUDE.md" ];
-
-    skills.config = map (path: {
-      path = "${dotfilesDir}/.agents/skills/${lib.removePrefix "${toString localSkillsDir}/" (toString path)}";
-      enabled = false;
-    }) localSkillFiles;
 
     shell_environment_policy = {
       "inherit" = "all";
@@ -112,6 +104,9 @@ let
           "::1" = "allow";
         };
       };
+    }
+    // lib.optionalAttrs isOmarchy {
+      hooks = true;
     };
 
     notice.fast_default_opt_out = false;
@@ -147,6 +142,11 @@ let
       source_type = "git";
       source = "https://github.com/runpod/runpod-plugins-official.git";
     };
+  }
+  // lib.optionalAttrs isOmarchy {
+    tui.screen_reader_detection_done = true;
+    hooks.state."${codexHomeDir}/hooks.json:session_start:0:0".trusted_hash =
+      "sha256:16c71e97191dc353676bee4741d1cb77414d8839ddacbe31c59c16e9295d9bb0";
   };
 in
 {
@@ -164,9 +164,10 @@ in
   };
 
   home = {
-    packages = [ codexPackage ];
+    packages = lib.optionals (!isOmarchy) [ codexPackage ];
 
-    sessionVariables = {
+    # On Omarchy, leave CODEX_HOME unset so omarchy-agent-account-exec can switch accounts.
+    sessionVariables = lib.mkIf (!isOmarchy) {
       CODEX_HOME = codexHomeDir;
     };
 
@@ -231,19 +232,23 @@ in
               cp ${../../../../../codex/pstack-models.md} "$pstackHome/pstack-models.md"
               chmod 600 "$pstackHome/pstack-models.md"
             fi
-            if CODEX_HOME="$pstackHome" ${codexPackage}/bin/codex plugin marketplace list --json \
-              | ${pkgs.jq}/bin/jq -e --arg source "${pstackMarketplace}" \
-                '.marketplaces[] | select(.name == "pstack-claude" and .marketplaceSource.source != $source)' > /dev/null; then
-              CODEX_HOME="$pstackHome" ${codexPackage}/bin/codex plugin marketplace remove pstack-claude
+            if [ -x "${codexBin}" ]; then
+              if CODEX_HOME="$pstackHome" ${codexBin} plugin marketplace list --json \
+                | ${pkgs.jq}/bin/jq -e --arg source "${pstackMarketplace}" \
+                  '.marketplaces[] | select(.name == "pstack-claude" and .marketplaceSource.source != $source)' > /dev/null; then
+                CODEX_HOME="$pstackHome" ${codexBin} plugin marketplace remove pstack-claude
+              fi
+              CODEX_HOME="$pstackHome" ${codexBin} plugin marketplace add "${pstackMarketplace}"
+              CODEX_HOME="$pstackHome" ${codexBin} plugin add pstack@pstack-claude
             fi
-            CODEX_HOME="$pstackHome" ${codexPackage}/bin/codex plugin marketplace add "${pstackMarketplace}"
-            CODEX_HOME="$pstackHome" ${codexPackage}/bin/codex plugin add pstack@pstack-claude
           done
         '';
 
     file = {
-      "${codexHomeDir}/AGENTS.md".source =
-        config.lib.file.mkOutOfStoreSymlink "${codexDotfilesDir}/AGENTS.md";
+      ".codex/AGENTS.md" = {
+        source = config.lib.file.mkOutOfStoreSymlink "${codexDotfilesDir}/AGENTS.md";
+        force = true;
+      };
     };
   };
 }

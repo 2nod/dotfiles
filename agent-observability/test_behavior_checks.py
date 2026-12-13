@@ -40,14 +40,35 @@ class BehaviorTests(unittest.TestCase):
             self.assertIn('PRIVATE BODY MARKER', ' '.join(runner.pi_command('Fix sample', skill, 'fixed/model')))
 
     def test_dry_run_uses_the_same_catalog_command_as_execution(self):
-        path = ROOT.parent / '.agents/evals/behavior-maintenance-selective-read.json'
-        result = subprocess.run([sys.executable, str(ROOT / 'evaluate-skill.py'), str(path), '--runs', '1', '--dry-run'], text=True, capture_output=True, check=True)
-        preview = json.loads(result.stdout)
-        case = runner.load_case(path)
-        target = runner.resolve_case_path(path, case['skill_path'])
-        self.assertEqual(preview['invocation'], 'catalog')
-        self.assertEqual(preview['treatment_command'], runner.case_command(case, path, target, 'treatment', None))
-        self.assertNotIn('Apply this skill', ' '.join(preview['treatment_command']))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / 'skills/demo/SKILL.md'
+            skill.parent.mkdir(parents=True)
+            skill.write_text('---\nname: demo\ndescription: Fix a local sample.\n---\nPRIVATE BODY MARKER\n')
+            fixture = root / 'fixture'
+            fixture.mkdir()
+            (fixture / 'README.md').write_text('broken\n')
+            path = root / 'behavior-demo.json'
+            path.write_text(json.dumps({
+                'id': 'behavior-demo',
+                'skill': 'demo',
+                'skill_path': 'skills/demo/SKILL.md',
+                'fixture': 'fixture',
+                'prompt': 'Fix README.md.',
+                'scenario': 'boundary',
+                'invocation': 'catalog',
+                'evaluation': {'status': 'ready'},
+                'behavior': {'required_reads': ['/workspace/README.md']},
+                'rubric': [{'id': 'purpose', 'criterion': 'Fixed README.md'}],
+                'verifiers': [['true']],
+            }))
+            result = subprocess.run([sys.executable, str(ROOT / 'evaluate-skill.py'), str(path), '--runs', '1', '--dry-run'], text=True, capture_output=True, check=True)
+            preview = json.loads(result.stdout)
+            case = runner.load_case(path)
+            target = runner.resolve_case_path(path, case['skill_path'])
+            self.assertEqual(preview['invocation'], 'catalog')
+            self.assertEqual(preview['treatment_command'], runner.case_command(case, path, target, 'treatment', None))
+            self.assertNotIn('Apply this skill', ' '.join(preview['treatment_command']))
 
     def test_relevant_read_and_completion_required(self):
         rules = {'required_reads': ['/workspace/README.md'], 'forbidden_reads': ['/skills/references/deploy.md'],
@@ -72,27 +93,50 @@ class BehaviorTests(unittest.TestCase):
 
     def test_declared_file_expectations_fail_before_and_pass_after_minimal_change(self):
         cases = ROOT.parent / '.agents/evals'
-        for path in sorted(cases.glob('behavior-*.json')):
-            with self.subTest(case=path.name), tempfile.TemporaryDirectory() as tmp:
-                case = runner.load_case(path)
-                if 'files' not in case['behavior']:
-                    continue  # Custom artifact verifiers have their own minimal outcome check.
-                fixture = cases / case['fixture']
-                before = {p.relative_to(fixture).as_posix(): p.read_bytes() for p in fixture.rglob('*') if p.is_file()}
-                after = {**before, **{p: text.encode() for p, text in case['behavior']['files'].items()}}
-                calls = [('read', {'path': pattern}) for pattern in case['behavior'].get('required_reads', [])]
-                calls += [('edit', {'path': p}) for p in case['behavior']['files']]
-                calls += [('bash', {'command': command}) for command in case['behavior'].get('required_bash', [])]
-                self.assertFalse(check_behavior(case['behavior'], '', before, before)['passed'])
-                self.assertTrue(check_behavior(case['behavior'], trace(calls), before, after)['passed'])
-                work = Path(tmp)
-                command = [sys.executable, str(cases / 'behavior-artifact-verify.py'), str(work), str(path)]
-                for content, expected_exit in ((before, 1), (after, 0)):
-                    for name, data in content.items():
-                        dest = work / name
-                        dest.parent.mkdir(parents=True, exist_ok=True)
-                        dest.write_bytes(data)
-                    self.assertEqual(subprocess.run(command).returncode, expected_exit)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture = root / 'fixture'
+            fixture.mkdir()
+            (fixture / 'sample.txt').write_text('chekc\n')
+            skill = root / 'skills/demo/SKILL.md'
+            skill.parent.mkdir(parents=True)
+            skill.write_text('---\nname: demo\ndescription: Fix sample.\n---\n')
+            synthetic_path = root / 'behavior-synthetic.json'
+            synthetic_path.write_text(json.dumps({
+                'id': 'behavior-synthetic',
+                'skill': 'demo',
+                'skill_path': 'skills/demo/SKILL.md',
+                'fixture': 'fixture',
+                'prompt': 'Fix sample.txt.',
+                'verifiers': [['true']],
+                'behavior': {
+                    'required_reads': ['/workspace/sample.txt'],
+                    'files': {'sample.txt': 'check\n'},
+                    'unchanged_except': ['sample.txt'],
+                },
+            }))
+            targets = list(sorted(cases.glob('behavior-*.json'))) + [synthetic_path]
+            for path in targets:
+                with self.subTest(case=path.name), tempfile.TemporaryDirectory() as work_tmp:
+                    case = runner.load_case(path)
+                    if 'files' not in case['behavior']:
+                        continue  # Custom artifact verifiers have their own minimal outcome check.
+                    fixture_dir = path.parent / case['fixture']
+                    before = {p.relative_to(fixture_dir).as_posix(): p.read_bytes() for p in fixture_dir.rglob('*') if p.is_file()}
+                    after = {**before, **{p: text.encode() for p, text in case['behavior']['files'].items()}}
+                    calls = [('read', {'path': pattern}) for pattern in case['behavior'].get('required_reads', [])]
+                    calls += [('edit', {'path': p}) for p in case['behavior']['files']]
+                    calls += [('bash', {'command': command}) for command in case['behavior'].get('required_bash', [])]
+                    self.assertFalse(check_behavior(case['behavior'], '', before, before)['passed'])
+                    self.assertTrue(check_behavior(case['behavior'], trace(calls), before, after)['passed'])
+                    work = Path(work_tmp)
+                    command = [sys.executable, str(cases / 'behavior-artifact-verify.py'), str(work), str(path)]
+                    for content, expected_exit in ((before, 1), (after, 0)):
+                        for name, data in content.items():
+                            dest = work / name
+                            dest.parent.mkdir(parents=True, exist_ok=True)
+                            dest.write_bytes(data)
+                        self.assertEqual(subprocess.run(command).returncode, expected_exit)
 
     def test_repository_triage_scope_and_read_boundaries(self):
         cases = ROOT / 'fixtures'

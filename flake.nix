@@ -46,9 +46,37 @@
       supportedSystems = [
         "aarch64-darwin"
         "x86_64-darwin"
+        "x86_64-linux"
       ];
       defaultDarwinSystem = "aarch64-darwin";
       mkPkgs = system: import nixpkgs { inherit system; };
+      sharedOverlays = [
+        # Expose llm-agents flake packages as pkgs.llm-agents.*.
+        # overlays.shared-nixpkgs would rebuild them against our
+        # nixos-25.11, which lacks fetchNpmDeps fetcherVersion
+        # (llm-agents.nix#4320); the flake packages are prebuilt
+        # against their nixpkgs and served from cache.numtide.com.
+        (final: _prev: {
+          llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system};
+        })
+        (import ./nix/overlays/roots.nix)
+        (import ./nix/overlays/git-worktreeinclude.nix)
+        (final: _prev: {
+          unstable = import inputs.nixpkgs-unstable {
+            inherit (final) system;
+            config = final.config;
+          };
+        })
+        # nixos-25.11 の colima 0.10.1 は lima 1.2.2 を wrap する。
+        # colima は Rosetta 設定を lima 2 形式の `vmOpts.vz.rosetta` で
+        # 書くが、lima 1.2.2 はこれを unknown field として無視するため、
+        # `rosetta: true` / `--vz-rosetta` でも amd64 が QEMU で動く。
+        # unstable の colima は lima 2.x を wrap するのでそちらを使う。
+        # home.packages と launchd agent の両方が pkgs.colima を参照する。
+        (final: _prev: {
+          colima = final.unstable.colima;
+        })
+      ];
       treefmtConfig = pkgs: {
         projectRootFile = "flake.nix";
         programs = {
@@ -113,7 +141,19 @@
 
       profileSystem = profile: profile.system or defaultDarwinSystem;
       profileHostName = profile: profile.hostName or null;
-      profileDotfilesDir = profile: user: profile.dotfilesDir or "/Users/${user}/dotfiles";
+      isLinuxSystem = system: lib.hasSuffix "-linux" system;
+      profileDotfilesDir =
+        profile: user:
+        let
+          system = profileSystem profile;
+          defaultHome = if isLinuxSystem system then "/home/${user}" else "/Users/${user}";
+        in
+        profile.dotfilesDir or "${defaultHome}/dotfiles";
+
+      darwinProfiles = lib.filterAttrs (_: profile: !isLinuxSystem (profileSystem profile)) profiles;
+      linuxProfiles = lib.filterAttrs (_: profile: isLinuxSystem (profileSystem profile)) profiles;
+      darwinProfileNamesStr = builtins.concatStringsSep " " (builtins.attrNames darwinProfiles);
+      linuxProfileNamesStr = builtins.concatStringsSep " " (builtins.attrNames linuxProfiles);
 
       # プロファイルからdarwinConfigurationを生成するヘルパー関数
       mkDarwinConfig =
@@ -143,33 +183,7 @@
           };
           modules = [
             {
-              nixpkgs.overlays = [
-                # Expose llm-agents flake packages as pkgs.llm-agents.*.
-                # overlays.shared-nixpkgs would rebuild them against our
-                # nixos-25.11, which lacks fetchNpmDeps fetcherVersion
-                # (llm-agents.nix#4320); the flake packages are prebuilt
-                # against their nixpkgs and served from cache.numtide.com.
-                (final: _prev: {
-                  llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system};
-                })
-                (import ./nix/overlays/roots.nix)
-                (import ./nix/overlays/git-worktreeinclude.nix)
-                (final: _prev: {
-                  unstable = import inputs.nixpkgs-unstable {
-                    inherit (final) system;
-                    config = final.config;
-                  };
-                })
-                # nixos-25.11 の colima 0.10.1 は lima 1.2.2 を wrap する。
-                # colima は Rosetta 設定を lima 2 形式の `vmOpts.vz.rosetta` で
-                # 書くが、lima 1.2.2 はこれを unknown field として無視するため、
-                # `rosetta: true` / `--vz-rosetta` でも amd64 が QEMU で動く。
-                # unstable の colima は lima 2.x を wrap するのでそちらを使う。
-                # home.packages と launchd agent の両方が pkgs.colima を参照する。
-                (final: _prev: {
-                  colima = final.unstable.colima;
-                })
-              ];
+              nixpkgs.overlays = sharedOverlays;
             }
             ./nix/modules/darwin
             home-manager.darwinModules.home-manager
@@ -228,33 +242,115 @@
           ++ extraModules;
         };
 
-      # すべてのプロファイルからdarwinConfigurationsを生成
-      darwinConfigs = builtins.mapAttrs mkDarwinConfig profiles;
+      # Linux プロファイルから standalone homeConfiguration を生成するヘルパー関数
+      mkHomeConfig =
+        profileName: profile:
+        let
+          user = profile.user;
+          system = profileSystem profile;
+          hostName = profileHostName profile;
+          dotfilesDir = profileDotfilesDir profile user;
+          extraModules = profile.extraModules or [ ];
+          configOverrides = profile.configOverrides or null;
+          profileData = profile // {
+            inherit
+              system
+              hostName
+              dotfilesDir
+              ;
+          };
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+            overlays = sharedOverlays;
+          };
+        in
+        home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          extraSpecialArgs = {
+            inherit user dotfilesDir;
+            hostSystem = system;
+            profile = profileData;
+            inherit profileName;
+            inherit local-skills;
+          };
+          modules = [
+            agent-skills.homeManagerModules.default
+            ./nix/modules/home
+            {
+              home.username = user;
+              home.homeDirectory = "/home/${user}";
+            }
+          ]
+          ++ (
+            if configOverrides != null then
+              [
+                (
+                  {
+                    pkgs,
+                    config,
+                    lib,
+                    ...
+                  }:
+                  configOverrides {
+                    inherit
+                      pkgs
+                      config
+                      lib
+                      profile
+                      profileName
+                      ;
+                  }
+                )
+              ]
+            else
+              [ ]
+          )
+          ++ extraModules;
+        };
 
-      mkListProfilesApp = pkgs: {
-        type = "app";
-        program = toString (
-          pkgs.writeShellScript "list-profiles" ''
-            set -e
-            AVAILABLE_PROFILES="${profileNamesStr}"
+      # すべてのプロファイルから darwinConfigurations / homeConfigurations を生成
+      darwinConfigs = builtins.mapAttrs mkDarwinConfig darwinProfiles;
+      homeConfigs = builtins.mapAttrs mkHomeConfig linuxProfiles;
 
-            if [ -z "$AVAILABLE_PROFILES" ]; then
-              echo "No profiles found."
-              echo "Please create a profile file in nix/modules/profiles/"
-              exit 1
-            fi
+      mkListProfilesApp =
+        pkgs:
+        let
+          profileLines = lib.concatStringsSep "\n" (
+            lib.mapAttrsToList (
+              name: profile:
+              let
+                sys = profileSystem profile;
+                kind = if isLinuxSystem sys then "home-manager" else "nix-darwin";
+              in
+              "  ${name} (${sys}, ${kind})"
+            ) profiles
+          );
+        in
+        {
+          type = "app";
+          program = toString (
+            pkgs.writeShellScript "list-profiles" ''
+              set -e
+              AVAILABLE_PROFILES="${profileNamesStr}"
 
-            echo "Available profiles:"
-            for p in $AVAILABLE_PROFILES; do
-              echo "  $p"
-            done
-            echo ""
-            echo "Usage:"
-            echo "  nix run .#switch -- <profile>"
-            echo "  NIX_DARWIN_PROFILE=<profile> nix run .#switch"
-          ''
-        );
-      };
+              if [ -z "$AVAILABLE_PROFILES" ]; then
+                echo "No profiles found."
+                echo "Please create a profile file in nix/modules/profiles/"
+                exit 1
+              fi
+
+              echo "Available profiles:"
+              cat <<'EOF'
+              ${profileLines}
+              EOF
+              echo ""
+              echo "Usage:"
+              echo "  nix run .#switch -- <profile>"
+              echo "  DOTFILES_PROFILE=<profile> nix run .#switch"
+            ''
+          );
+        };
 
       mkApps =
         system:
@@ -266,14 +362,16 @@
           build = {
             type = "app";
             program = toString (
-              pkgs.writeShellScript "darwin-build" ''
+              pkgs.writeShellScript "dotfiles-build" ''
                 # プロファイル名のリストを環境変数として設定
                 export AVAILABLE_PROFILES="${profileNamesStr}"
+                DARWIN_PROFILES="${darwinProfileNamesStr}"
+                LINUX_PROFILES="${linuxProfileNamesStr}"
 
                 set -e
 
                 # プロファイル選択ロジック
-                PROFILE="''${NIX_DARWIN_PROFILE:-}"
+                PROFILE="''${DOTFILES_PROFILE:-''${NIX_DARWIN_PROFILE:-}}"
 
                 # コマンドライン引数からプロファイルを取得（最優先）
                 if [ $# -gt 0 ]; then
@@ -296,9 +394,18 @@
                   exit 1
                 fi
 
-                echo "Building darwin configuration for profile: $PROFILE"
-                nix build .#darwinConfigurations."$PROFILE".system
-                echo "Build successful! Run 'nix run .#switch -- $PROFILE' to apply."
+                case " $LINUX_PROFILES " in
+                  *" $PROFILE "*)
+                    echo "Building home-manager configuration for profile: $PROFILE"
+                    nix build .#homeConfigurations."$PROFILE".activationPackage
+                    echo "Build successful! Run 'nix run .#switch -- $PROFILE' to apply."
+                    ;;
+                  *)
+                    echo "Building darwin configuration for profile: $PROFILE"
+                    nix build .#darwinConfigurations."$PROFILE".system
+                    echo "Build successful! Run 'nix run .#switch -- $PROFILE' to apply."
+                    ;;
+                esac
               ''
             );
           };
@@ -306,14 +413,16 @@
           switch = {
             type = "app";
             program = toString (
-              pkgs.writeShellScript "darwin-switch" ''
+              pkgs.writeShellScript "dotfiles-switch" ''
                 # プロファイル名のリストを環境変数として設定
                 export AVAILABLE_PROFILES="${profileNamesStr}"
+                DARWIN_PROFILES="${darwinProfileNamesStr}"
+                LINUX_PROFILES="${linuxProfileNamesStr}"
 
                 set -e
 
                 # プロファイル選択ロジック
-                PROFILE="''${NIX_DARWIN_PROFILE:-}"
+                PROFILE="''${DOTFILES_PROFILE:-''${NIX_DARWIN_PROFILE:-}}"
 
                 # コマンドライン引数からプロファイルを取得（最優先）
                 if [ $# -gt 0 ]; then
@@ -336,8 +445,18 @@
                   exit 1
                 fi
 
-                echo "Building and switching darwin configuration for profile: $PROFILE"
-                sudo -H nix run --accept-flake-config nix-darwin -- switch --flake .#"$PROFILE"
+                case " $LINUX_PROFILES " in
+                  *" $PROFILE "*)
+                    echo "Building and switching home-manager configuration for profile: $PROFILE"
+                    ${
+                      home-manager.packages.${system}.default
+                    }/bin/home-manager switch --flake .#"$PROFILE" -b before-home-manager
+                    ;;
+                  *)
+                    echo "Building and switching darwin configuration for profile: $PROFILE"
+                    sudo -H nix run --accept-flake-config nix-darwin -- switch --flake .#"$PROFILE"
+                    ;;
+                esac
               ''
             );
           };
@@ -369,8 +488,9 @@
         };
     in
     {
-      # プロファイルごとのdarwinConfigurations
+      # プロファイルごとの darwinConfigurations / homeConfigurations
       darwinConfigurations = darwinConfigs;
+      homeConfigurations = homeConfigs;
 
       formatter = lib.genAttrs supportedSystems (system: (mkTreefmtEval system).config.build.wrapper);
 
