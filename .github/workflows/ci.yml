@@ -32,6 +32,29 @@ jobs:
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
+      - name: evaluate Darwin profiles
+        shell: bash
+        run: |
+          for profile in personal work; do
+            echo "Evaluating $profile"
+            nix eval --raw --accept-flake-config ".#darwinConfigurations.$profile.system.drvPath"
+            echo
+          done
+
+      - name: pstack activation regression check
+        shell: bash
+        run: |
+          for profile in personal work; do
+            echo "Testing pstack activation for $profile"
+            # writeText preserves the script's Nix dependencies on a fresh runner.
+            script_drv=$(nix eval --raw --accept-flake-config \
+              ".#darwinConfigurations.$profile" --apply 'darwin:
+                let homeConfig = builtins.getAttr darwin.config.system.primaryUser darwin.config.home-manager.users;
+                in (darwin.pkgs.writeText "pstack-update.sh" homeConfig.home.activation.updatePstack.data).drvPath')
+            script=$(nix build --no-link --print-out-paths "${script_drv}^*")
+            python3 nix/tests/pstack-update.py "$script"
+          done
+
       # Mirrors `nix run .#fmt` / `nix flake check` (formatting): treefmt with
       # nixfmt, stylua, shfmt, fish_indent.
       - name: treefmt formatting check

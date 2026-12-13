@@ -4,7 +4,6 @@ set -q XDG_CACHE_HOME || set -gx XDG_CACHE_HOME "$HOME/.cache"
 
 set -g FISH_CONFIG_DIR "$XDG_CONFIG_HOME/fish"
 set -g FISH_CONFIG "$FISH_CONFIG_DIR/config.fish"
-set -g FISH_CACHE_DIR /tmp/fish-cache
 
 if type -q direnv
     direnv hook fish | source
@@ -32,7 +31,7 @@ set -gx COLIMA_HOME "$HOME/.config/colima"
 set -gx DOCKER_CONFIG "$HOME/.config/docker"
 # Always point Docker at the Colima socket path so shells started before
 # `colima start` do not fall back to /var/run/docker.sock.
-set -gx DOCKER_HOST "unix://$HOME/.config/colima/default/docker.sock"
+set -gx DOCKER_HOST "unix://$COLIMA_HOME/default/docker.sock"
 
 set -l theme_file "$FISH_CONFIG_DIR/themes/kanagawa.fish"
 if test -f $theme_file
@@ -47,15 +46,11 @@ end
 fish_add_path "/etc/profiles/per-user/$USER/bin"
 fish_add_path "$HOME/.nix-profile/bin"
 fish_add_path "$HOME/.local/bin"
-fish_add_path /usr/local/opt/coreutils/libexec/gnubin
-fish_add_path /usr/local/opt/curl/bin
 fish_add_path /opt/homebrew/bin
-fish_add_path "$HOME/.detaspace/bin"
 fish_add_path "$HOME/.cargo/bin"
 
 set -gx BUN_INSTALL "$HOME/.bun"
 fish_add_path "$BUN_INSTALL/bin"
-fish_add_path "$HOME/.cache/.bun/bin"
 
 set -gx PNPM_HOME "$HOME/Library/pnpm"
 fish_add_path "$PNPM_HOME"

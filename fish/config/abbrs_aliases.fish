@@ -7,9 +7,6 @@ abbr ll 'ls -hl'
 abbr la 'ls -hlA'
 abbr lt 'ls --tree'
 abbr lg 'ls -hlFg'
-# abbr -a cdr 'cd (git root)'
-# abbr -a cdf __fzf_cd
-# abbr -a sed gsed
 abbr -a sc "source $FISH_CONFIG"
 abbr -a br brew
 abbr -a wt wezterm
@@ -25,12 +22,7 @@ abbr -a bunb 'bun --bun'
 abbr -a bunbx 'bunx --bun'
 abbr -a lzg lazygit
 abbr -a lzd lazydocker
-# abbr -a ech envchain
 abbr -a y yazi
-# abbr -a vc 'code (pwd)'
-# abbr -a jn 'jupyter notebook'
-# abbr -a jl 'jupyter lab'
-# abbr -a py python
 abbr -a yz yazi
 
 # docker
@@ -51,8 +43,6 @@ abbr -a dcr "docker compose restart"
 abbr -a ns nix-shell
 abbr -a ngc nix-collect-garbage
 abbr -a nrn --set-cursor nix run nixpkgs#\%
-
-# abbr -a dv devenv
 
 # deno
 abbr -a dr "deno run -A --unstable"
@@ -97,7 +87,6 @@ abbr -a -c git b branch # List/create branches
 abbr -a -c git bm branch -m # Rename branch
 abbr -a -c git bu rev-parse --abbrev-ref --symbolic-full-name @{u} # Show upstream branch
 abbr -a -c git bv branch -vv # List branches with tracking info
-# abbr -a -c git br browse # Open repo in browser
 abbr -a -c git cl clone # Clone repository
 abbr -a -c git cp cherry-pick # Cherry-pick commits
 abbr -a -c git cpn cherry-pick -n # Cherry-pick without committing
@@ -118,7 +107,6 @@ abbr -a -c git swc switch -c # Create and switch to new branch
 abbr -a -c git po push origin # Push to origin
 abbr -a -c git difff diff --word-diff # Show word-level diff
 abbr -a -c git cid log -n 1 --format=%H # Show latest commit ID
-# abbr -a -c git clb clean-local-branches # Delete merged local branches
 abbr -a -c git id show -s --format=%H # Show commit ID
 abbr -a -c git co checkout # Checkout branch/files
 abbr -a -c git cob checkout -b # Create and checkout new branch
@@ -126,25 +114,14 @@ abbr -a -c git sha rev-parse HEAD # Show HEAD commit SHA
 abbr -a -c git pl pull # Pull from remote
 
 # gh
-# abbr -a ghp 'gh poi'
 abbr -a -c gh pco 'pr checkout'
 abbr -a -c gh pcr 'pr create'
 abbr -a gh-fork-sync "gh repo list --limit 200 --fork --json nameWithOwner --jq '.[].nameWithOwner' | xargs -n1 gh repo sync"
-
-# git extended
-# abbr -a -c git pbr 'browse-pr'
 
 # ghq
 abbr -a gg 'ghq get'
 abbr -a ggl 'ghq list'
 abbr -a ggr 'cd (ghq root)'
-
-# leetcode
-# abbr -a lc leetcode
-# abbr -a lce leetcode e
-# abbr -a lct leetcode t
-# abbr -a lcx leetcode t
-# abbr -a lcp leetcode t
 
 # ai
 abbr -a cl claude
@@ -153,9 +130,5 @@ abbr -a clh claude --dangerously-skip-permissions --model haiku
 abbr -a clo claude --dangerously-skip-permissions --model opus
 abbr -a cls claude --dangerously-skip-permissions --model sonnet
 abbr -a cls1 claude --dangerously-skip-permissions --model sonnet[1m]
-# abbr -a oc opencode
 abbr -a cx codex
 abbr -a ca cursor-agent
-
-# misc
-# abbr -a n -f _na
