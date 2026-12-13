@@ -46,6 +46,13 @@ in
         ""
         "!${ghCredentialBin} auth git-credential"
       ];
+    }
+    // lib.optionalAttrs githubAuthOp.enable {
+      # 常駐機では GitHub 向け SSH 鍵を置かず、git@github.com: 等も HTTPS (fine-grained PAT) へ統一する。
+      url."https://github.com/".insteadOf = [
+        "git@github.com:"
+        "ssh://git@github.com/"
+      ];
     };
     includes = [
       { path = "${aliasesFile}"; }

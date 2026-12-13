@@ -12,7 +12,7 @@ in
     system = "aarch64-darwin";
     user = "tsuno";
     tailscaleIp = "100.117.67.8";
-    identityFile = "~/.ssh/github";
+    identityFile = "~/.ssh/id_ed25519_darwin_agent";
     publicKey = sshKeys.darwin01Agent;
   };
 
