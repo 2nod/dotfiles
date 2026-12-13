@@ -60,9 +60,9 @@ Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の f
 
 Colima の起動は launchd が管理します。プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
 
-## 専用常駐機の蓋と Wi-Fi（`agent-host-omarchy`）
+## 専用常駐機の OS 設定（`agent-host-omarchy`）
 
-Home Manager は[適用スクリプトと設定](nix/modules/home/omarchy-always-on/)を配布します。5 分ごとの自動 switch は `/etc` を変更しません。初回と設定更新時に常駐機の端末で次を実行します。
+Home Manager は[適用スクリプトと設定](nix/modules/home/omarchy-always-on/)を配布します。5 分ごとの自動 switch は `/etc` や systemd の有効状態を変更しません。初回と設定更新時に常駐機の端末で次を実行します。
 
 ```sh
 nix run .#switch -- agent-host-omarchy  # 自動 switch 済みなら省略
@@ -71,24 +71,30 @@ nix run .#switch -- agent-host-omarchy  # 自動 switch 済みなら省略
 ~/.local/bin/omarchy-apply-always-on --check
 ```
 
-`--check` は差分のあるパスを表示して終了コード 1 を返します。一致すれば無出力で終了コード 0 です。`--apply` は差分のあるファイルだけを sudo で上書きします。既存の独自設定は先に退避してください。
+`--check` は差分のあるパス・未有効ユニット・未設定の linger を表示して終了コード 1 を返します。一致すれば無出力で終了コード 0 です。`--apply` は差分のあるファイルだけを sudo で上書きし、必要な設定の再読み込み・ユニット有効化・ユーザー linger 有効化を行います。既存の独自設定は先に退避してください。
 
-| 配置先（`/etc/` 以下） | 常駐機での動作 |
+| 配置先・対象 | 常駐機での動作 |
 | --- | --- |
-| `systemd/logind.conf.d/40-agent-host-no-suspend.conf` | バッテリー・AC・ドック時の蓋閉じとアイドルを無視。画面ロックは Omarchy が継続 |
-| `systemd/sleep.conf.d/10-agent-host-no-suspend.conf` | 手動操作も含め systemd のサスペンドと休止状態を無効化 |
-| `NetworkManager/conf.d/40-wifi-powersave-off.conf` | Wi-Fi 省電力を既定で無効化。スキャン時の MAC アドレスもランダム化しないため、固定設置機に限定 |
+| `/etc/systemd/logind.conf.d/40-agent-host-no-suspend.conf` | バッテリー・AC・ドック時の蓋閉じとアイドルを無視。画面ロックは Omarchy が継続 |
+| `/etc/systemd/sleep.conf.d/10-agent-host-no-suspend.conf` | 手動操作も含め systemd のサスペンドと休止状態を無効化 |
+| `/etc/NetworkManager/conf.d/40-wifi-powersave-off.conf` | Wi-Fi 省電力を既定で無効化。スキャン時の MAC アドレスもランダム化しないため、固定設置機に限定 |
+| `/etc/ssh/sshd_config.d/10-omarchy-hardening.conf` | SSH ログインを公開鍵認証のみに限定し、`PermitRootLogin no` を強制（反映時に `sshd -t` で検証し、稼働中なら reload） |
+| `/etc/systemd/system/battery-charge-limit.service` | 起動時に `BAT0` の充電上限を 80% に設定（`charge_control_end_threshold` がない機種では条件スキップ） |
+| `loginctl enable-linger <user>` | 再起動後デスクトップ未ログイン時でも `dotfiles-auto-switch.timer` などのユーザーサービスを起動 |
 
-logind と NetworkManager は変更時に設定だけを再読み込みします。Wi-Fi の省電力設定は次の接続時に反映されます。Broadcom BCM43602 のドライバー設定（Omarchy の `/etc/modprobe.d/brcmfmac.conf`）や機種固有の補正データは変更しません。SSH 経由では再起動やドライバーの抜き差しを避け、有線接続か本体操作を確保してから確認してください。
+logind・NetworkManager・sshd は変更時に設定だけを再読み込みします（`sshd` 自体は停止中なら起動しません）。Wi-Fi の省電力設定は次の接続時に反映されます。Broadcom BCM43602 のドライバー設定（Omarchy の `/etc/modprobe.d/brcmfmac.conf`）や機種固有の補正データは変更しません。SSH 経由では再起動やドライバーの抜き差しを避け、有線接続か本体操作を確保してから確認してください。
 
 ```sh
 busctl introspect org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager | grep -E 'HandleLidSwitch|IdleAction '
 NetworkManager --print-config | grep wifi.powersave
 iw dev wlp2s0 get power_save  # インターフェース名は iw dev で確認
 nmcli -f DEVICE,TYPE,STATE device
+sudo sshd -T | grep -E '^(pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|permitrootlogin)'
+systemctl is-enabled battery-charge-limit.service
+loginctl show-user "$USER" -p Linger
 ```
 
-蓋の 3 項目と `IdleAction` が `ignore`、省電力が `2`（実測 `off`）であることを確認します。接続プロファイル固有の省電力設定は既定値より優先されます。無線が接続済みの状態で、別端末から Wi-Fi 側の IP に SSH 接続し、蓋を閉じた後も既存接続で操作でき、新規接続も通ることを AC・バッテリーの両方で確認します。
+蓋の 3 項目と `IdleAction` が `ignore`、省電力が `2`（実測 `off`）、SSH が鍵専用・`permitrootlogin no`、`battery-charge-limit.service` が `enabled`、`Linger=yes` であることを確認します。接続プロファイル固有の省電力設定は既定値より優先されます。無線が接続済みの状態で、別端末から Wi-Fi 側の IP に SSH 接続し、蓋を閉じた後も既存接続で操作でき、新規接続も通ることを AC・バッテリーの両方で確認します。
 
 ## 専用常駐機の SSH（`agent-host-darwin`）
 
