@@ -90,7 +90,7 @@ def main():
                     "DOTFILES_AUTO_SWITCH_REPO": str(local),
                     "DOTFILES_AUTO_SWITCH_REMOTE": str(remote),
                     "DOTFILES_AUTO_SWITCH_BRANCH": "main",
-                    "DOTFILES_AUTO_SWITCH_PROFILE": "agent-host",
+                    "DOTFILES_AUTO_SWITCH_PROFILE": "agent-host-darwin",
                     "DOTFILES_AUTO_SWITCH_STATE_DIR": str(state_dir),
                     "DOTFILES_AUTO_SWITCH_LOCK_DIR": str(lock_dir),
                     "DOTFILES_AUTO_SWITCH_RUN_AS_USER": "direct",
@@ -111,8 +111,8 @@ def main():
         assert git(local, "rev-parse", "HEAD") == rev2, res.stdout + res.stderr
         assert (state_dir / "applied-rev").read_text(encoding="utf-8").strip() == rev2
         assert read_calls() == [
-            f"BUILD {local} agent-host {rev2}",
-            f"SWITCH {local} agent-host {rev2} /nix/store/mock-darwin-system-{rev2}",
+            f"BUILD {local} agent-host-darwin {rev2}",
+            f"SWITCH {local} agent-host-darwin {rev2} /nix/store/mock-darwin-system-{rev2}",
         ]
         assert not lock_dir.exists()
 
@@ -127,15 +127,15 @@ def main():
         assert res.returncode != 0
         assert git(local, "rev-parse", "HEAD") == rev3
         assert (state_dir / "applied-rev").read_text(encoding="utf-8").strip() == rev2
-        assert read_calls()[-1] == f"BUILD_FAIL {local} agent-host {rev3}"
+        assert read_calls()[-1] == f"BUILD_FAIL {local} agent-host-darwin {rev3}"
         assert not lock_dir.exists()
 
         # 4. Retry rev3 with working build -> succeeds without needing another remote advance
         run_auto_switch(build_cmd=build_ok)
         assert (state_dir / "applied-rev").read_text(encoding="utf-8").strip() == rev3
         assert read_calls()[-2:] == [
-            f"BUILD {local} agent-host {rev3}",
-            f"SWITCH {local} agent-host {rev3} /nix/store/mock-darwin-system-{rev3}",
+            f"BUILD {local} agent-host-darwin {rev3}",
+            f"SWITCH {local} agent-host-darwin {rev3} /nix/store/mock-darwin-system-{rev3}",
         ]
 
         # 5. Dirty working tree -> skip safely without touching file or running switch

@@ -31,7 +31,7 @@
     # extraModules = [ ../../profiles/your-darwin.nix ];
   };
 
-  "agent-host" = {
+  "agent-host-darwin" = {
     user = "tsuno";
     dotfilesDir = "/Users/tsuno/dotfiles";
     # 連絡・個人メモ・重複端末・メニューバー補助を外し、エージェント実行と最低限の操作に絞る

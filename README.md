@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/2nod/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/2nod/dotfiles/actions/workflows/ci.yml)
 
-macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home Manager、GUI アプリを主に Homebrew で管理します。[flake.nix](flake.nix) が `personal` / `work` / `agent-host` の構成を組み立てます。
+macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home Manager、GUI アプリを主に Homebrew で管理します。[flake.nix](flake.nix) が `personal` / `work` / `agent-host-darwin` の構成を組み立てます。
 
 ## セットアップ
 
@@ -19,7 +19,7 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 
 ## 日常のコマンド
 
-リポジトリのルートで実行します。`<profile>` は `personal` / `work` / `agent-host` のいずれかに置き換えます。
+リポジトリのルートで実行します。`<profile>` は `personal` / `work` / `agent-host-darwin` のいずれかに置き換えます。
 
 | 目的 | コマンド |
 | --- | --- |

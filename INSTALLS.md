@@ -54,7 +54,7 @@ Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の f
 
 常駐機プロファイル（`dotfiles.alwaysOn.enable = true`）では、[darwin/always-on.nix](nix/modules/darwin/always-on.nix) が AC 電源接続時のみの `pmset -c` 設定と、Apple Silicon の充電上限を制御する `batt` の root LaunchDaemon を構成します。FileVault と自動ログインは変更しません（計画再起動で無人復帰したいときは `sudo fdesetup authrestart` を利用します）。
 
-専用常駐機プロファイル（`agent-host`）では `desktop = false` により連絡・個人メモ・重複端末・メニューバー補助（Slack / Discord / Zoom / Notion / Obsidian / Anki / cmux / WezTerm / Ice / Stats / SwiftBar 等）を外し、Orca・エージェント系アプリ・1Password・Chrome・Ghostty・Raycast・Karabiner・AltTab・CLI 群・Colima に絞ります。あわせて `dotfiles.alwaysOn.autoSwitch.enable = true` で、5 分ごとに `origin/main` の fast-forward のみを安全に検証・適用する root LaunchDaemon（`org.nixos.dotfiles-auto-switch`）を動かします（未コミット変更・別ブランチ・ローカル分岐がある場合はスキップ）。
+専用常駐機プロファイル（`agent-host-darwin`）では `desktop = false` により連絡・個人メモ・重複端末・メニューバー補助（Slack / Discord / Zoom / Notion / Obsidian / Anki / cmux / WezTerm / Ice / Stats / SwiftBar 等）を外し、Orca・エージェント系アプリ・1Password・Chrome・Ghostty・Raycast・Karabiner・AltTab・CLI 群・Colima に絞ります。あわせて `dotfiles.alwaysOn.autoSwitch.enable = true` で、5 分ごとに `origin/main` の fast-forward のみを安全に検証・適用する root LaunchDaemon（`org.nixos.dotfiles-auto-switch`）を動かします（未コミット変更・別ブランチ・ローカル分岐がある場合はスキップ）。
 
 ローカル端末の `sudo` は [darwin/system.nix](nix/modules/darwin/system.nix) で Touch ID（`sudo_local` + `reattach`）を有効化しています。SSH 経由では自動的にパスワード認証へフォールバックします。
 
@@ -65,7 +65,7 @@ Colima の起動は launchd が管理します。プロファイルで `vmType =
 | 対象 | 行うこと |
 | --- | --- |
 | バッテリー最適化（常駐機のみ） | `batt` を使うプロファイルでは、システム設定の「バッテリー → 最適化されたバッテリー充電」を初回のみ手動で OFF にする |
-| 専用常駐機のクレデンシャル分離（`agent-host`） | 自動 `switch` を有効にする前に、prod 認証情報や不要な個人鍵を置かず、GitHub トークン・1Password Vault・Tailscale ACL を常駐機向けに絞る |
+| 専用常駐機のクレデンシャル分離（`agent-host-darwin`） | 自動 `switch` を有効にする前に、prod 認証情報や不要な個人鍵を置かず、GitHub トークン・1Password Vault・Tailscale ACL を常駐機向けに絞る |
 | Antigravity CLI（移行時） | 手動配置していた `~/.local/bin/agy` がある場合は削除し、Homebrew Cask `antigravity-cli`（`/opt/homebrew/bin/agy`）へ統一する |
 | AltTab / Raycast / Ice / SwiftBar / Stats | アプリの設定でログイン時の起動を確認する。独立した launchd agent は作らない |
 | Ice / Stats | アイコンの仕分けやウィジェット構成をアプリで設定する。Nix が宣言する項目だけは switch で上書きされる |
