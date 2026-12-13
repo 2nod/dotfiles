@@ -63,6 +63,23 @@ jobs:
           script=$(nix build --no-link --print-out-paths "${script_drv}^*")
           python3 nix/tests/auto-switch.py "$script"
 
+      - name: evaluate Linux profiles
+        shell: bash
+        run: |
+          for profile in agent-host-omarchy; do
+            echo "Evaluating $profile"
+            nix eval --raw --accept-flake-config ".#homeConfigurations.$profile.activationPackage.drvPath"
+            echo
+          done
+
+      - name: ssh authorized_keys regression check
+        shell: bash
+        run: |
+          script_drv=$(nix eval --raw --accept-flake-config \
+            ".#darwinConfigurations.personal.config.home-manager.users.tsuno.dotfiles.ssh.syncScript.drvPath")
+          script=$(nix build --no-link --print-out-paths "${script_drv}^*")
+          python3 nix/tests/ssh-authorized-keys.py "$script"
+
       # Mirrors `nix run .#fmt` / `nix flake check` (formatting): treefmt with
       # nixfmt, stylua, shfmt, fish_indent.
       - name: treefmt formatting check

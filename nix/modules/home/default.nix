@@ -5,6 +5,7 @@
     ./auto-switch.nix
     ./packages.nix
     ./dotfiles.nix
+    ./ssh-authorized-keys.nix
     ./programs
   ];
 
