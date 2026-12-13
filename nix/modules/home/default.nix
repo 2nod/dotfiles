@@ -6,6 +6,7 @@
     ./packages.nix
     ./dotfiles.nix
     ./ssh-authorized-keys.nix
+    ./ssh-agent-hosts.nix
     ./programs
   ];
 

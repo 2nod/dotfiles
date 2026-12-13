@@ -38,8 +38,10 @@ Colima の既定値は CPU 2、メモリ 8 GiB、`vmType = "vz"`、`rosetta = fa
 | --- | --- | --- |
 | `personal` | `aarch64-darwin` (`nix-darwin`) | 個人 Mac（`desktop = true`・通常電源） |
 | `work` | `aarch64-darwin` (`nix-darwin`) | 仕事 Mac（`desktop = true`・Colima 強化） |
-| `agent-host-darwin` | `aarch64-darwin` (`nix-darwin`) | 専用常駐 Mac（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch`） |
-| `agent-host-omarchy` | `x86_64-linux` (`home-manager`) | 専用常駐 Omarchy Linux（`desktop = false`・`omarchy = true`・5 分間隔の systemd user timer `homeAutoSwitch`） |
+| `darwin-01` / `agent-host-darwin` | `aarch64-darwin` (`nix-darwin`) | 専用常駐 Mac 1 号機（`desktop = false`・`acDisplaySleep = 5`・`batt` 80%・5 分間隔の Pull 型 `autoSwitch`） |
+| `omarchy-01` / `agent-host-omarchy` | `x86_64-linux` (`home-manager`) | 専用常駐 Omarchy Linux 1 号機（`desktop = false`・`omarchy = true`・5 分間隔の systemd user timer `homeAutoSwitch`） |
+
+常駐エージェント機の個体一覧（SSH ユーザー・Tailscale IP・公開鍵）は [agent-hosts.nix](agent-hosts.nix) に一元管理しています。2 号機以降（`darwin-02`, `omarchy-02` など）を増設するときは、[ssh-keys.nix](ssh-keys.nix) と [agent-hosts.nix](agent-hosts.nix) へエントリを足し、[local.nix](local.nix) に `mkDarwinAgentHost` / `mkOmarchyAgentHost` を 1 行追加するだけで、全常駐機の `authorized_keys` と `~/.ssh/config`（`Host <個体名>`）が相互に自動同期されます。
 
 ## 設定を追加・上書きする
 
