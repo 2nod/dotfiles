@@ -1,46 +1,70 @@
 # 共有スキル
 
-複数のエージェントへ同じスキルを配布するための正本。
-自作は、この環境固有の契約や専用スクリプトが必要なものだけを残す。
+複数のエージェントへ同じ外部スキルを配布するための正本ディレクトリ。
+自作スキルは持たず、環境固有のルールは各エージェントの指示ファイル（[Codex](../codex/AGENTS.md)・[Claude Code](../claude/CLAUDE.md) 等）または対象リポジトリの `AGENTS.md` に置く。
 
-## 置き場所
+## ディレクトリ構成
 
-| 場所 | 用途 |
+| パス | 役割 |
 | --- | --- |
-| `skills/<category>/<name>/` | 自作スキル |
-| `installed-skills/<category>/<name>/` | 外部スキル。本文・同梱資料はupstreamを保持 |
-| `bin/` | install・trigger検査コマンド |
-| `skill-trigger-cases.json` | 名前・descriptionの回帰検査 |
-| `eval-catalog.json` / `evals/` | 評価目的と合成ケース |
+| `installed-skills/<category>/<name>/` | 外部スキル（本文と同梱資料は上流の内容をそのまま保持） |
+| `bin/` | 導入・トリガー回帰検査・配布照合のスクリプト |
+| `skill-trigger-cases.json` | スキル名と `description` の回帰検査ケース |
+| `eval-catalog.json` / `evals/` | 評価目的の台帳と合成テストケース |
 
-名前と発火条件は各 `SKILL.md` のfrontmatterを正本とする。
-外部スキルの出典は各 `SOURCE.md` に記録し、自作と同じ公開pathを使わない。
-会話中のルールは [Codex](../codex/AGENTS.md) や [Claude Code](../claude/CLAUDE.md) など、各エージェントの指示に置く。
+- スキル名と発火条件は、各 `SKILL.md` の frontmatter を正本とする。
+- 公開パス（`<category>/<name>`）は重複させない。
 
-## 配布先
+## 外部スキルの追加と出典管理
 
-Nixが両方のスキルディレクトリからbundleを作る。配布先は直接編集しない。
-
-| Reader | 配布先 | 形式 |
-| --- | --- | --- |
-| Codex / ローカルCursor | `~/.agents/skills/` | Nix生成物へのリンク |
-| Claude Code | `~/.config/claude/skills/dotfiles-shared-skills/` | 生成pluginへのリンク |
-| Antigravity CLI / App | `~/.gemini/config/skills/` | 名前別に平坦化したbundleへのリンク |
-
-Cursorには重複配布しない。Codexのdotfiles内での二重検出は、Nix設定が正本側のスキルを無効化して防ぐ。
-編集だけでは通常利用へ反映されず、配布には明示依頼の範囲で `nix run .#switch -- <profile>` を使う。
-
-## 保守コマンド
-
-repo rootで実行する。
+- 外部スキルの本文と同梱資料は、上流（upstream）の内容をそのまま保持する。
+- `SOURCE.md` は出典記録専用とし、リポジトリ、元パス、固定コミット（pinned commit）、取得元 URL だけを書く。
+- 追加には次のコマンドを使う。
 
 ```sh
-rg --files .agents/skills .agents/installed-skills -g SKILL.md
+.agents/bin/install-skill --target <category>/<name> --repo <owner>/<repo> --path <source-path>
+```
+
+## 削除・更新時の確認と検証
+
+スキルを削除・更新するときは、本体だけでなく関連する参照も合わせて更新する。
+
+- 更新対象: `.agents/skill-trigger-cases.json`、`.agents/eval-catalog.json`、専用の eval とフィクスチャ、各エージェントの指示ファイル
+- 保持対象: 残る eval や評価基盤のテストと共有している入力データと検証スクリプト（verifier）
+
+変更後はリポジトリルートで次を実行する。新規ファイルを Nix で検証する場合は、そのパスだけを `git add` でステージングする。
+
+```sh
+rg --files .agents/installed-skills -g SKILL.md
 python3 .agents/bin/check-skill-triggers
 python3 agent-observability/audit-evals.py --skills
 nix flake check
 ```
 
-配置・出典・配布後の照合は [skill-maintenance](skills/agent-management/skill-maintenance/SKILL.md)、
-利用記録と比較評価は [agent-observability](../agent-observability/README.md) を参照する。
-trigger検査は語彙順位の回帰検査であり、スキルの効果や実際の選択精度は測らない。
+- `check-skill-triggers` は語彙一致による順位の回帰検査であり、スキルの実効性やモデルの実際の選択精度を測るものではない。
+- 有料モデルを使う評価、コミット、プッシュ、実環境への配布は、明示的に依頼された範囲に限る。
+- 利用記録の収集と比較評価は [agent-observability](../agent-observability/README.md) を参照する。
+
+## 配布先と一致照合
+
+Nix が `.agents/installed-skills` から配布バンドルを生成する。配布先のファイルは直接編集しない。
+
+| 対象ツール | 配布先 | 配布形式 |
+| --- | --- | --- |
+| Codex / ローカル Cursor | `~/.agents/skills/` | Nix 生成物へのリンク |
+| Claude Code | `~/.config/claude/skills/dotfiles-shared-skills/` | 生成プラグインへのリンク |
+| Antigravity CLI / App | `~/.gemini/config/skills/` | 名前別に平坦化したバンドルへのリンク |
+
+- Cursor へは重複配布しない。
+- このディレクトリを編集しただけでは通常利用へ反映されない。実環境へ配布するときは、依頼された範囲で `nix run .#switch -- <profile>` を実行した後、次の読み取り専用コマンドでスキル名と同梱内容の一致を照合する。
+
+```sh
+python3 .agents/bin/check-skill-inventory \
+  --source .agents/installed-skills \
+  --target ~/.agents/skills \
+  --target ~/.config/claude/skills/dotfiles-shared-skills/skills \
+  --target ~/.gemini/config/skills
+```
+
+- 出力は JSON 形式。終了コードは一致が `0`、差分ありが `1`、入力不備が `2`。
+- 実環境へ未配布ならその旨を報告する。合成データでの検証成功を、実環境との一致として扱わない。

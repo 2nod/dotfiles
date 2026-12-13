@@ -1,46 +1,6 @@
 {
   "schema_version": 2,
   "skills": {
-    "skill-maintenance": {
-      "purpose": "skillを保守可能な形で更新し各agentへ正しく届ける",
-      "evidence": "参照切れがなく配置と配布の契約が成立する",
-      "script_candidate": "参照検査、bundle inventory照合",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "implemented-unvalidated",
-        "input_output": "配布元・配布先ディレクトリを入力し、missing/extra/changedをJSONで返す。終了値0一致、1差分、2入力不正。",
-        "verification": "オフライン自動検証済み。時間・使用量・モデル品質の比較は未実施。"
-      },
-      "path": "skills/agent-management/skill-maintenance/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
-    "notion-workspace-maintenance": {
-      "purpose": "ローカルNotionの既存知識を参照し、マージ済みの横断知識だけを本文・metadata・索引へ整合反映する",
-      "evidence": "実装証拠と記述が一致し一時ログや未確定情報を正本化しない",
-      "script_candidate": "indexと本文の参照整合、差分生成",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "skills/knowledge-management/notion-workspace-maintenance/SKILL.md",
-      "source": "authored",
-      "evaluation_scope": "usage-and-improvement"
-    },
     "codebase-design": {
       "purpose": "少ないinterfaceで必要な振る舞いを隠蔽する境界を設計する",
       "evidence": "呼出側の知識負担と変更の局所性とpublic interfaceからの検証可能性",

@@ -1,12 +1,5 @@
 [
   {
-    "id": "skill-maintenance-update",
-    "prompt": "この手順をskillに追加して、CodexとClaude Codeから使えるようにして",
-    "expected": [
-      "agent-management/skill-maintenance"
-    ]
-  },
-  {
     "id": "ponytail-simplest-solution",
     "prompt": "ponytailで見て。これ、もっと最小構成にできない？",
     "expected": [
@@ -42,13 +35,6 @@
     ]
   },
   {
-    "id": "source-provenance-metadata",
-    "prompt": "installed skillのSOURCE.mdにpinned commitとraw URLを補って、upstream由来として追跡できるようにして",
-    "expected": [
-      "agent-management/skill-maintenance"
-    ]
-  },
-  {
     "id": "domain-modeling-workflow",
     "prompt": "We need to define domain terminology, update GLOSSARY.md, and maybe record an ADR for this bounded context.",
     "expected": [
@@ -67,55 +53,6 @@
     "prompt": "この計画をgrillして。前提と意思決定を厳しくstress-testしたい",
     "expected": [
       "productivity/grilling"
-    ]
-  },
-  {
-    "id": "shared-skill-deploy-failure",
-    "prompt": "Claude Codeにshared skillsが見えない。dotfilesのskills-dir pluginとdeploy先を検証して",
-    "expected": [
-      "agent-management/skill-maintenance"
-    ]
-  },
-  {
-    "id": "notion-workspace-maintenance-local-markdown",
-    "prompt": "確認済みの知見をローカルNotionのMarkdownと_indexに残して",
-    "expected": [
-      "knowledge-management/notion-workspace-maintenance"
-    ]
-  },
-  {
-    "id": "notion-workspace-post-merge-update",
-    "prompt": "作業branchで判明した知見はローカルNotionへまだ書かず、mainへmergeした後に既定branchを読み直して更新して",
-    "expected": [
-      "knowledge-management/notion-workspace-maintenance"
-    ]
-  },
-  {
-    "id": "notion-workspace-maintenance-behavior-mismatch",
-    "prompt": "検証中にローカルNotionの説明と実際のコードの挙動が食い違うと分かった。根拠を整理して訂正を提案して",
-    "expected": [
-      "knowledge-management/notion-workspace-maintenance"
-    ]
-  },
-  {
-    "id": "notion-workspace-retention-decision",
-    "prompt": "PRごとのdev検証レポートやjob IDまでローカルNotionに保存すべきか、正本と実行証跡を分けて判断したい",
-    "expected": [
-      "knowledge-management/notion-workspace-maintenance"
-    ]
-  },
-  {
-    "id": "notion-workspace-git-boundary",
-    "prompt": "製品repoの実装と一緒にローカルNotionも更新した。既存変更を巻き込まず、stageとlocal commitとSaaS同期の承認を分けたい",
-    "expected": [
-      "knowledge-management/notion-workspace-maintenance"
-    ]
-  },
-  {
-    "id": "notion-local-read",
-    "prompt": "ローカルNotionの既存メモを読み取り専用で調査して",
-    "expected": [
-      "knowledge-management/notion-workspace-maintenance"
     ]
   }
 ]

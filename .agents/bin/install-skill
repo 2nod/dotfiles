@@ -18,8 +18,7 @@ Examples:
 
 The target must be a two-segment public path, such as planning/foo.
 The skill is installed under .agents/installed-skills/<category>/<skill-name>.
-Add a personal wrapper under .agents/skills/<category>/<skill-name> when you want runtime routing.
-Run 'nix run .#switch -- <profile>' to deploy authored skills via agent-skills-nix.
+Record upstream provenance in SOURCE.md and run 'nix run .#switch -- <profile>' to deploy via agent-skills-nix.
 EOF
 }
 
@@ -100,6 +99,6 @@ Public target:
   $target
 
 Next steps:
-  1. Add a personal wrapper under .agents/skills/$target if you want runtime routing
-  2. Run 'nix run .#switch -- <profile>' to deploy authored skills via agent-skills-nix
+  1. Add SOURCE.md under $dest_dir with repository, source path, pinned commit, and URL
+  2. Run 'nix run .#switch -- <profile>' to deploy shared skills via agent-skills-nix
 EOF

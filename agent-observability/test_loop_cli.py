@@ -21,18 +21,21 @@ class CliLifecycleTest(unittest.TestCase):
     def test_init_requires_model_and_selects_only_requested_invocation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / 'round'
-            command = [sys.executable, str(ROOT / 'skill-loop.py'), 'init', str(root), '--skill', 'skill-maintenance']
+            command = [sys.executable, str(ROOT / 'skill-loop.py'), 'init', str(root), '--skill', 'tdd']
             missing = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(missing.returncode, 1)
             self.assertFalse(root.exists())
-            result = subprocess.run([*command, '--model', 'offline/stub', '--invocation', 'catalog'], capture_output=True, text=True)
+            no_catalog = subprocess.run([*command, '--model', 'offline/stub', '--invocation', 'catalog'], capture_output=True, text=True)
+            self.assertEqual(no_catalog.returncode, 1)
+            self.assertFalse(root.exists())
+            result = subprocess.run([*command, '--model', 'offline/stub', '--invocation', 'explicit'], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             plan = json.loads((root / 'plan.json').read_text())
             self.assertEqual(plan['model'], 'offline/stub')
-            self.assertEqual(len(plan['cases']), 2)
-            self.assertTrue(all(json.loads(Path(entry['path']).read_text())['invocation'] == 'catalog' for entry in plan['cases']))
+            self.assertGreaterEqual(len(plan['cases']), 1)
+            self.assertTrue(all(json.loads(Path(entry['path']).read_text()).get('invocation', 'explicit') == 'explicit' for entry in plan['cases']))
             self.assertFalse((root / 'started.json').exists())
-            plan['invocation'] = 'explicit'
+            plan['invocation'] = 'catalog'
             (root / 'plan.json').write_text(json.dumps(plan))
             mismatch = subprocess.run([sys.executable, str(ROOT / 'skill-loop.py'), 'check', str(root)], capture_output=True, text=True)
             self.assertNotEqual(mismatch.returncode, 0)
@@ -50,7 +53,7 @@ class CliLifecycleTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0 if ok else 1, result.stderr + result.stdout)
                 return result
 
-            call('init', '--skill', 'skill-maintenance', '--model', 'offline/stub')
+            call('init', '--skill', 'tdd', '--model', 'offline/stub')
             self.assertEqual(json.loads(call('status').stdout)['state'], 'needs-plan')
             fixture = root / 'fixture'
             fixture.mkdir()
@@ -58,7 +61,7 @@ class CliLifecycleTest(unittest.TestCase):
             (root / 'skill').mkdir()
             skill = root / 'skill/SKILL.md'
             skill.write_text('Produce synthetic result')
-            case = {'id': 'offline', 'skill': 'skill-maintenance',
+            case = {'id': 'offline', 'skill': 'tdd',
                     'skill_path': 'skill/SKILL.md', 'fixture': 'fixture',
                     'verifiers': [], 'scenario': 'typical',
                     'evaluation': {'status': 'ready'},
