@@ -494,20 +494,35 @@
 
       formatter = lib.genAttrs supportedSystems (system: (mkTreefmtEval system).config.build.wrapper);
 
-      checks = lib.genAttrs supportedSystems (system: {
-        formatting = (mkTreefmtEval system).config.build.check self;
-        skill-triggers =
-          let
-            pkgs = mkPkgs system;
-          in
-          pkgs.runCommand "skill-trigger-check" { src = self; } ''
+      checks = lib.genAttrs supportedSystems (
+        system:
+        let
+          pkgs = mkPkgs system;
+          ghAuthExecScript =
+            if system == "aarch64-darwin" && darwinConfigs ? agent-host-darwin then
+              darwinConfigs.agent-host-darwin.config.home-manager.users.tsuno.dotfiles.githubAuth.onePassword.execWithTokenScript
+            else if system == "x86_64-linux" && homeConfigs ? agent-host-omarchy then
+              homeConfigs.agent-host-omarchy.config.dotfiles.githubAuth.onePassword.execWithTokenScript
+            else
+              null;
+        in
+        {
+          formatting = (mkTreefmtEval system).config.build.check self;
+          skill-triggers = pkgs.runCommand "skill-trigger-check" { src = self; } ''
             cp -R "$src" repo
             chmod -R u+w repo
             cd repo
             ${pkgs.python3}/bin/python3 .agents/bin/check-skill-triggers
             touch "$out"
           '';
-      });
+        }
+        // lib.optionalAttrs (ghAuthExecScript != null) {
+          github-auth-op = pkgs.runCommand "github-auth-op-check" { src = self; } ''
+            ${pkgs.python3}/bin/python3 "$src/nix/tests/github-auth-op.py" "${ghAuthExecScript}"
+            touch "$out"
+          '';
+        }
+      );
 
       apps = lib.genAttrs supportedSystems mkApps;
     };

@@ -115,6 +115,66 @@ loginctl show-user "$USER" -p Linger
 
 AirPlay レシーバーは手動で管理します。常駐機で受信しない場合は「システム設定 → 一般 → AirDrop および連係（または AirDrop と Handoff）→ AirPlay レシーバー」をオフにしてください。ファイアウォールを有効にしても、AirPlay や Colima の DNS の待ち受け自体は停止しません。
 
+## 専用常駐機の GitHub 認証（`agent-host-darwin` / `agent-host-omarchy`）
+
+常駐機プロファイルでは [programs/dev/gh.nix](nix/modules/home/programs/dev/gh.nix) の `dotfiles.githubAuth.onePassword.enable = true` により、会社 org に届く OAuth（`gho_*`）ではなく、1Password に保存した個人レポ限定の fine-grained PAT（`github_pat_*`）を `GH_TOKEN` として `gh` 実行時のみ注入します。`git` の HTTPS 認証も [programs/dev/git/default.nix](nix/modules/home/programs/dev/git/default.nix) からこのラッパー経由の `gh auth git-credential` に固定されます（`personal` / `work` プロファイルには影響しません）。
+
+- 1Password CLI (`op`) は `agent-host-darwin` では Homebrew Cask `1password-cli`、`agent-host-omarchy` では Home Manager（`pkgs._1password-cli`）から導入されます。
+- 無人取得には 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
+- 取得した PAT は `github_pat_` プレフィックスを検証し、ユーザー専用の一時ディレクトリ（Linux は `$XDG_RUNTIME_DIR/dotfiles-gh-auth` の tmpfs、macOS は `$TMPDIR/dotfiles-gh-auth-<uid>`、権限 `0700` / ファイル `0600`）へ 1 時間キャッシュします。取得失敗時は keyring へフォールバックせず fail-closed で終了します。
+- 既定の 1Password 参照先は `op://Agent-Hosts/github-agent-pat/token`、Service Account トークン配置先は `~/.config/agent-host/op-service-account-token`（`chmod 600`、Git 管理外）です。
+
+### 初回セットアップ手順（ユーザー実施）
+
+1. **GitHub で fine-grained PAT を発行**
+   - GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token
+   - **Resource owner**: `2nod`（会社 org を選ばない）
+   - **Expiration**: 期限付き（例: 90 日）
+   - **Repository access**: `Only select repositories` → 常駐機で扱う個人レポのみ選択（例: `2nod/dotfiles` 等）
+   - **Permissions**: 必要な最小権限のみ（例: Repository の `Contents: Read and write`、`Pull requests: Read and write`、`Issues: Read and write`、`Metadata: Read-only`、`Workflows` は不要なら付与しない）
+2. **1Password に専用 Vault・Item・Service Account を作成**
+   - 常駐機専用の Vault（例: `Agent-Hosts`）を作成（Personal / Work Vault とは分離）
+   - `Agent-Hosts` Vault 内に Item 名 `github-agent-pat`（カテゴリ: API Credential 等）を作成し、フィールド `token` に発行した `github_pat_...` を保存（参照先: `op://Agent-Hosts/github-agent-pat/token`）
+   - 1Password Developer → Service Accounts で Service Account を作成し、**`Agent-Hosts` Vault のみ Read-only** 権限を付与して `ops_...` トークンを控える
+3. **両常駐機に Service Account トークンを配置（Git 管理外）**
+   ```sh
+   install -d -m 700 ~/.config/agent-host
+   umask 077
+   printf '%s\n' '<OP_SERVICE_ACCOUNT_TOKEN>' > ~/.config/agent-host/op-service-account-token
+   chmod 600 ~/.config/agent-host/op-service-account-token
+   ```
+4. **dotfiles を反映し、旧 OAuth 認証を破棄**
+   - PR マージ後、`nix run .#switch -- agent-host-darwin` / `nix run .#switch -- agent-host-omarchy`（または 5 分ごとの自動 switch を待つ）
+   - 両機で既存の OAuth（`gho_*`）を keyring から削除する（`gh auth logout` はラッパーをバイパスしてそのまま実行可能）:
+     ```sh
+     gh auth logout -h github.com
+     ```
+   - `agent-host-darwin` に GitHub 登録済みの SSH 鍵（`~/.ssh/github`）がある場合、GitHub の「SSH and GPG keys」で会社 org 向けの SSO 認可（Authorize）が付いていないことも確認する。
+
+### 切り替え後の検証
+
+```sh
+# 1. GH_TOKEN 経由かつ fine-grained PAT (github_pat_*) であること（keyring OAuth が残っていないこと）
+gh auth status
+
+# 2. 許可した個人レポにアクセスできること
+gh repo view 2nod/dotfiles --json nameWithOwner,viewerPermission
+
+# 3. 会社 org に届かないこと（<COMPANY_ORG> / <COMPANY_REPO> は実際の名前に置換）
+gh api user/orgs --jq '.[].login'                         # 会社 org が含まれない（空配列）
+gh api "orgs/<COMPANY_ORG>/repos"                         # 404 / 403 または空
+gh repo view "<COMPANY_ORG>/<COMPANY_REPO>"               # 失敗（Could not resolve / 404）
+git ls-remote "https://github.com/<COMPANY_ORG>/<COMPANY_REPO>.git"  # 認証失敗
+
+# 4. 対象外の個人プライベートレポにも届かないこと（任意）
+gh repo view "2nod/<UNSELECTED_PRIVATE_REPO>"             # 失敗（404）
+```
+
+### PAT ローテーション・補助コマンド
+
+- 期限更新時は 1Password の `op://Agent-Hosts/github-agent-pat/token` を新しい `github_pat_...` に差し替えるだけで、各常駐機は最大 1 時間以内に自動追従します。即時反映したい場合は各機で `gh-auth-refresh` を実行します。
+- `gh` 以外のコマンドへ一時的に `GH_TOKEN` を渡したい場合は `gh-with-token <command> [args...]` を使います（シェル環境へ常駐エクスポートしません）。
+
 ## 初回の手動設定
 
 | 対象 | 行うこと |

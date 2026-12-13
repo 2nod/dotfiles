@@ -24,6 +24,7 @@ in
     ./shell/fish.nix
     ./dev/herdr.nix
     ./dev/mise.nix
+    ./dev/gh.nix
     ./dev/git
     ./dev/delta.nix
     ./dev/lazygit
