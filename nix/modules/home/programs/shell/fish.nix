@@ -37,6 +37,10 @@ let
   );
 in
 {
+  home.packages = lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [
+    pkgs.fish
+  ];
+
   home.file = lib.listToAttrs (
     map (plugin: {
       name = ".local/share/fish/nix-plugins/${plugin.name}";

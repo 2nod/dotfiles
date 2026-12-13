@@ -8,9 +8,11 @@
   pkgs,
   lib,
   local-skills,
+  profile ? { },
   ...
 }:
 let
+  isOmarchy = profile.omarchy or false;
   flatSharedSkills = pkgs.runCommand "dotfiles-flat-shared-skills" { } ''
     set -eu
 
@@ -73,6 +75,10 @@ in
     excludePatterns = [
       "/.system"
       "/agmsg"
+    ]
+    ++ lib.optionals isOmarchy [
+      "/omarchy*"
+      "/superwhisper"
     ];
 
     # home-manager targets run in agent-skills-nix's "global" mode, where dest
@@ -100,17 +106,28 @@ in
     };
   };
 
-  home.file.".config/claude/skills/dotfiles-shared-skills" =
-    lib.mkIf config.programs.agent-skills.enable
-      {
+  home.file = lib.mkMerge [
+    (lib.mkIf (config.programs.agent-skills.enable && !isOmarchy) {
+      ".config/claude/skills/dotfiles-shared-skills" = {
         source = claudeSharedSkillsPlugin;
         recursive = true;
         force = true;
       };
-
-  # Antigravity scans only skills/<name>/SKILL.md, without category nesting.
-  home.file.".gemini/config/skills" = lib.mkIf config.programs.agent-skills.enable {
-    source = flatSharedSkills;
-    recursive = true;
-  };
+    })
+    (lib.mkIf (config.programs.agent-skills.enable && isOmarchy) {
+      ".claude/skills" = {
+        source = flatSharedSkills;
+        recursive = true;
+        force = true;
+      };
+    })
+    # Antigravity scans only skills/<name>/SKILL.md, without category nesting.
+    (lib.mkIf config.programs.agent-skills.enable {
+      ".gemini/config/skills" = {
+        source = flatSharedSkills;
+        recursive = true;
+        force = true;
+      };
+    })
+  ];
 }
