@@ -14,10 +14,31 @@
   ...
 }:
 let
+  flatSharedSkills = pkgs.runCommand "dotfiles-flat-shared-skills" { } ''
+    set -eu
+
+    mkdir -p "$out"
+    cd ${config.programs.agent-skills.bundlePath}
+    ${pkgs.findutils}/bin/find -L . -name SKILL.md -type f | sort | while IFS= read -r skill_md; do
+      skill_dir="''${skill_md%/SKILL.md}"
+      skill_id="''${skill_dir#./}"
+      skill_name="''${skill_id##*/}"
+      dest="$out/$skill_name"
+
+      if [ -e "$dest" ]; then
+        echo "Duplicate shared skill name: $skill_name" >&2
+        echo "Conflicting skill id: $skill_id" >&2
+        exit 1
+      fi
+
+      ln -s "${config.programs.agent-skills.bundlePath}/$skill_id" "$dest"
+    done
+  '';
   claudeSharedSkillsPlugin = pkgs.runCommand "dotfiles-claude-shared-skills-plugin" { } ''
     set -eu
 
     mkdir -p "$out/.claude-plugin" "$out/skills"
+    ln -s ${flatSharedSkills}/* "$out/skills/"
     cat > "$out/.claude-plugin/plugin.json" <<'EOF'
     {
       "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
@@ -29,22 +50,6 @@ let
       }
     }
     EOF
-
-    cd ${config.programs.agent-skills.bundlePath}
-    ${pkgs.findutils}/bin/find -L . -name SKILL.md -type f | sort | while IFS= read -r skill_md; do
-      skill_dir="''${skill_md%/SKILL.md}"
-      skill_id="''${skill_dir#./}"
-      skill_name="''${skill_id##*/}"
-      dest="$out/skills/$skill_name"
-
-      if [ -e "$dest" ]; then
-        echo "Duplicate Claude skill name: $skill_name" >&2
-        echo "Conflicting skill id: $skill_id" >&2
-        exit 1
-      fi
-
-      ln -s "${config.programs.agent-skills.bundlePath}/$skill_id" "$dest"
-    done
   '';
 in
 {
@@ -110,4 +115,10 @@ in
         recursive = true;
         force = true;
       };
+
+  # Antigravity scans only skills/<name>/SKILL.md, without category nesting.
+  home.file.".gemini/config/skills" = lib.mkIf config.programs.agent-skills.enable {
+    source = flatSharedSkills;
+    recursive = true;
+  };
 }
