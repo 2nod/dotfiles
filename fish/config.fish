@@ -27,11 +27,13 @@ set -gx ABBR_TIPS_PROMPT "\n[abbr] {{ .abbr }} => {{ .cmd }}"
 
 set -gx theme_nerd_fonts yes
 set -gx BIT_THEME monochrome
-set -gx COLIMA_HOME "$HOME/.config/colima"
-set -gx DOCKER_CONFIG "$HOME/.config/docker"
-# Always point Docker at the Colima socket path so shells started before
-# `colima start` do not fall back to /var/run/docker.sock.
-set -gx DOCKER_HOST "unix://$COLIMA_HOME/default/docker.sock"
+if test (uname) = Darwin
+    set -gx COLIMA_HOME "$HOME/.config/colima"
+    set -gx DOCKER_CONFIG "$HOME/.config/docker"
+    # Always point Docker at the Colima socket path so shells started before
+    # `colima start` do not fall back to /var/run/docker.sock.
+    set -gx DOCKER_HOST "unix://$COLIMA_HOME/default/docker.sock"
+end
 
 set -l theme_file "$FISH_CONFIG_DIR/themes/kanagawa.fish"
 if test -f $theme_file
@@ -46,18 +48,35 @@ end
 fish_add_path "/etc/profiles/per-user/$USER/bin"
 fish_add_path "$HOME/.nix-profile/bin"
 fish_add_path "$HOME/.local/bin"
-fish_add_path /opt/homebrew/bin
+if test -d /opt/homebrew/bin
+    fish_add_path /opt/homebrew/bin
+end
 fish_add_path "$HOME/.cargo/bin"
 
 set -gx BUN_INSTALL "$HOME/.bun"
 fish_add_path "$BUN_INSTALL/bin"
 
-set -gx PNPM_HOME "$HOME/Library/pnpm"
+if test (uname) = Darwin
+    set -gx PNPM_HOME "$HOME/Library/pnpm"
+else
+    set -gx PNPM_HOME "$XDG_DATA_HOME/pnpm"
+end
 fish_add_path "$PNPM_HOME"
 
 fish_add_path "$HOME/.deno/bin"
 
 fish_add_path "$HOME/.local/state/home-manager/gcroots/current-home/home-path/bin"
+
+# Omarchy paths (keep agent-accounts ahead of /usr/bin so account switching works)
+if test -d /usr/share/omarchy/bin
+    fish_add_path /usr/share/omarchy/bin
+end
+if test -d "$HOME/.gemini/antigravity-cli/bin"
+    fish_add_path "$HOME/.gemini/antigravity-cli/bin"
+end
+if test -d "$HOME/.local/state/omarchy/agent-accounts/bin"
+    fish_add_path --prepend "$HOME/.local/state/omarchy/agent-accounts/bin"
+end
 
 if type -q mise
     if status is-interactive

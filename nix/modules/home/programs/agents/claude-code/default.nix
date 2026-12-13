@@ -3,17 +3,20 @@
   lib,
   config,
   dotfilesDir,
+  profile ? { },
   ...
 }:
 let
-  claudeConfigDir = "${config.xdg.configHome}/claude";
+  isOmarchy = profile.omarchy or false;
+  claudeConfigDir =
+    if isOmarchy then "${config.home.homeDirectory}/.claude" else "${config.xdg.configHome}/claude";
   claudeDotfilesDir = "${dotfilesDir}/claude";
 
   checkJsonschema = lib.getExe pkgs.check-jsonschema;
   jq = lib.getExe pkgs.jq;
   jsonFormat = pkgs.formats.json { };
   pstackMarketplace = "${config.xdg.dataHome}/pstack/marketplace";
-  claude = lib.getExe pkgs.llm-agents.claude-code;
+  claude = if isOmarchy then "/usr/bin/claude" else lib.getExe pkgs.llm-agents.claude-code;
 
   settings = {
     "$schema" = "https://json.schemastore.org/claude-code-settings.json";
@@ -125,6 +128,22 @@ let
         };
       };
     };
+  }
+  // lib.optionalAttrs isOmarchy {
+    hooks = {
+      SessionStart = [
+        {
+          matcher = "^(startup|resume|clear|compact|fork)$";
+          hooks = [
+            {
+              type = "command";
+              command = "bash '${claudeConfigDir}/hooks/herdr-agent-state.sh' session";
+              timeout = 10;
+            }
+          ];
+        }
+      ];
+    };
   };
 in
 {
@@ -142,10 +161,11 @@ in
   };
 
   home = {
-    packages = [ pkgs.llm-agents.claude-code ];
+    packages = lib.optionals (!isOmarchy) [ pkgs.llm-agents.claude-code ];
 
-    # Also exported to fish via fish/conf.d/02-hm-session-vars.fish
-    sessionVariables = {
+    # Also exported to fish via fish/conf.d/02-hm-session-vars.fish.
+    # On Omarchy, leave CLAUDE_CONFIG_DIR unset so omarchy-agent-account-exec can switch accounts.
+    sessionVariables = lib.mkIf (!isOmarchy) {
       CLAUDE_CONFIG_DIR = claudeConfigDir;
     };
 
@@ -179,13 +199,22 @@ in
             chmod 600 "${claudeConfigDir}/pstack-models.md"
           fi
 
-          CLAUDE_CONFIG_DIR="${claudeConfigDir}" ${claude} plugin marketplace add "${pstackMarketplace}"
-          CLAUDE_CONFIG_DIR="${claudeConfigDir}" ${claude} plugin install pstack@pstack-claude --scope user
-          CLAUDE_CONFIG_DIR="${claudeConfigDir}" ${claude} plugin update pstack@pstack-claude --scope user
+          if [ -x "${claude}" ]; then
+            CLAUDE_CONFIG_DIR="${claudeConfigDir}" ${claude} plugin marketplace add "${pstackMarketplace}"
+            CLAUDE_CONFIG_DIR="${claudeConfigDir}" ${claude} plugin install pstack@pstack-claude --scope user
+            CLAUDE_CONFIG_DIR="${claudeConfigDir}" ${claude} plugin update pstack@pstack-claude --scope user
+          fi
         '';
+
+    file = lib.mkIf isOmarchy {
+      ".claude/CLAUDE.md" = {
+        source = config.lib.file.mkOutOfStoreSymlink "${claudeDotfilesDir}/CLAUDE.md";
+        force = true;
+      };
+    };
   };
 
-  xdg.configFile = {
+  xdg.configFile = lib.mkIf (!isOmarchy) {
     "claude/CLAUDE.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDotfilesDir}/CLAUDE.md";
   };
 }

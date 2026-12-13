@@ -1,6 +1,13 @@
-{ config, helpers, ... }:
+{
+  config,
+  lib,
+  helpers,
+  profile ? { },
+  ...
+}:
 let
-  user = helpers.mkUser config;
+  isOmarchy = profile.omarchy or false;
+  user = helpers.mkUser config profile;
   aliasesFile = ./aliases;
 in
 {
@@ -16,6 +23,23 @@ in
       ghq.root = [
         "${config.home.homeDirectory}/ghq"
         "${config.home.homeDirectory}/src"
+      ];
+    }
+    // lib.optionalAttrs isOmarchy {
+      init.defaultBranch = "main";
+      pull.rebase = true;
+      push.autoSetupRemote = true;
+      rerere = {
+        enabled = true;
+        autoupdate = true;
+      };
+      credential."https://github.com".helper = [
+        ""
+        "!gh auth git-credential"
+      ];
+      credential."https://gist.github.com".helper = [
+        ""
+        "!gh auth git-credential"
       ];
     };
     includes = [

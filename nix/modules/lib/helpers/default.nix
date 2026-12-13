@@ -1,5 +1,9 @@
 { lib }:
 {
   activation = import ./activation.nix { inherit lib; };
-  mkUser = config: import ./user.nix { inherit config; };
+  mkUser =
+    config: profile:
+    import ./user.nix {
+      inherit config profile;
+    };
 }

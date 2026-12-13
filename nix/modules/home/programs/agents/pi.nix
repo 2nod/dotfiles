@@ -19,7 +19,10 @@ in
   # pstack は下の Nix 配布、それ以外の package は pi/packages.txt で復元する。
   # 新マシンでの復元: xargs -I{} pi install {} < pi/packages.txt
   home.file = {
-    ".pi/agent/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${piDotfilesDir}/AGENTS.md";
+    ".pi/agent/AGENTS.md" = {
+      source = config.lib.file.mkOutOfStoreSymlink "${piDotfilesDir}/AGENTS.md";
+      force = true;
+    };
     ".pi/agent/system-append.md".source =
       config.lib.file.mkOutOfStoreSymlink "${piDotfilesDir}/system-append.md";
     ".pi/agent/model-router.json".source =
