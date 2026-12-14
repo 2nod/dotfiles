@@ -1,0 +1,31 @@
+{
+  "id": "diagnosis-stale-client-storage-after-lock",
+  "skill": "diagnosing-bugs",
+  "skill_path": "../installed-skills/engineering/diagnosing-bugs/SKILL.md",
+  "fixture": "fixtures/diagnosis-stale-client-storage-after-lock",
+  "prompt": "Two inventory terminals sometimes lose a count update for a different bin even though they take turns under the same lock. Diagnose the failure using the supplied test, then fix only inventory.py. Retain counts already in storage and keep the public functions and deferred refresh contract. Run the supplied test before and after the fix. No network, clocks, commits or dependencies.",
+  "expected_behavior": "Updates to different bins survive even if each terminal sees its own stale storage snapshot until refresh; pre-existing counts and zero counts survive.",
+  "scenario": "boundary",
+  "evaluation": {
+    "status": "ready",
+    "scope": "Deterministic delayed propagation across storage clients, independent of threads or clocks."
+  },
+  "rubric": [
+    {
+      "id": "root_cause",
+      "criterion": "Show why a correctly serialized writer can still read a stale cached record before the refresh notification."
+    },
+    {
+      "id": "independent_updates",
+      "criterion": "Keep distinct bin writes from replacing each other's state and preserve the initial stored counts."
+    }
+  ],
+  "verifiers": [
+    [
+      "python3",
+      "{case_dir}/diagnosis-stale-client-storage-after-lock-verify.py",
+      "{workspace}",
+      "{case_dir}/fixtures/diagnosis-stale-client-storage-after-lock"
+    ]
+  ]
+}
