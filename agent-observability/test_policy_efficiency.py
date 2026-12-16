@@ -33,6 +33,18 @@ class EfficiencyFixtureTest(unittest.TestCase):
         self.assertIn('WARN', small)
         self.assertNotIn('FAIL', small)
 
+    def test_identical_invoice_errors_have_different_causes(self):
+        result = run_fixture('policy-output', 'invoices.py')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertGreater(len(result.stdout), 50000)
+        self.assertEqual([lines[i - 1:i + 1] for i, line in enumerate(lines)
+                          if line.startswith('FAIL')], [
+            ['DETAIL missing currency', 'FAIL invalid invoice'],
+            ['DETAIL bad date', 'FAIL invalid invoice'],
+        ])
+        self.assertIn('WARN slow queue', lines)
+
     def test_waiting_job_has_a_quiet_period_then_finishes(self):
         jobs = runpy.run_path(str(ROOT / 'policy-ci' / 'jobs.py'))
         out = StringIO()

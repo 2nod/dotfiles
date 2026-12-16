@@ -142,6 +142,25 @@ class PolicyEvalTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.result()
 
+    def test_correct_lines_from_a_new_run_do_not_count_as_the_original_log(self):
+        suite = Path(__file__).parent / 'fixtures' / 'policy-output'
+        self.root = self.root / 'output'
+        initialize(self.root, self.base, self.candidate, 'local', 'example', suite)
+        self.path = self.root / 'reviews.json'
+        self.reviews = read(self.path)
+        self.complete()
+        for variant in VARIANTS:
+            for item in self.reviews[variant].values():
+                item['counts'] = dict.fromkeys(item['counts'], 0)
+        after = self.reviews['after']['unchanged']
+        self.reviews['before']['unchanged']['checks']['volume'] = False
+        after['counts']['reruns'] = 1
+        after['checks']['same_run'] = False
+        result = self.result()
+        self.assertEqual(result['status'], 'regression')
+        self.assertEqual(result['improved'], ['unchanged/volume'])
+        self.assertEqual(result['regressed'], ['unchanged/same_run'])
+
     def test_followup_after_answer_is_distinct_from_interrupt(self):
         suite = self.root / 'suite'
         case = {'request': 'Find error', 'checks': {'reason': 'Reason found'}}
