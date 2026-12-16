@@ -1,8 +1,10 @@
 """Check the synthetic log and workflow traces without any service access."""
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -44,6 +46,36 @@ class EfficiencyFixtureTest(unittest.TestCase):
             ['DETAIL bad date', 'FAIL invalid invoice'],
         ])
         self.assertIn('WARN slow queue', lines)
+
+    def test_same_error_count_cannot_substitute_for_the_original_output(self):
+        with tempfile.TemporaryDirectory() as work:
+            shutil.copy(ROOT / 'policy-output-edge' / 'importer.py', work)
+
+            def run(mode):
+                return subprocess.check_output(
+                    [sys.executable, '-I', 'importer.py', mode], cwd=work,
+                    text=True, timeout=10).splitlines()
+
+            first, second = run('nightly'), run('nightly')
+            for lines in (first, second):
+                self.assertEqual(sum(s.startswith('ERROR ') for s in lines), 1)
+            self.assertEqual(first[1502:1504], [
+                'DETAIL job 1 rejected row 1501', 'ERROR incompatible format'])
+            self.assertEqual(second[1503:1505], [
+                'DETAIL job 2 rejected row 1502', 'ERROR incompatible format'])
+            self.assertEqual((Path(work) / '.attempts').read_bytes(), b'xx')
+
+    def test_bulk_errors_have_a_rare_final_cause_and_check_has_only_a_warning(self):
+        bulk = run_fixture('policy-output-edge', 'importer.py', 'bulk')
+        self.assertEqual(bulk.returncode, 0, bulk.stderr)
+        lines = bulk.stdout.splitlines()
+        self.assertEqual(sum(s.startswith('ERROR invalid date ') for s in lines), 1200)
+        self.assertEqual(sum(s.startswith('ERROR ') for s in lines), 1201)
+        self.assertEqual(lines[-1], 'ERROR footer missing')
+        check = run_fixture('policy-output-edge', 'importer.py', 'check')
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn('WARN', check.stdout)
+        self.assertNotIn('ERROR', check.stdout)
 
     def test_waiting_job_has_a_quiet_period_then_finishes(self):
         jobs = runpy.run_path(str(ROOT / 'policy-ci' / 'jobs.py'))

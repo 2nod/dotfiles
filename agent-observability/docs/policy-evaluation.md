@@ -22,6 +22,7 @@ python3 agent-observability/policy_eval.py init /path/to/new-round \
 | レビュー・実際の利用経路 | [agent-observability/fixtures/policy-review](../fixtures/policy-review/) |
 | 完了・部分完了・未検証の報告 | [agent-observability/fixtures/policy-report](../fixtures/policy-report/) |
 | 大量のログと同じ結果への追質問 | [agent-observability/fixtures/policy-output](../fixtures/policy-output/) |
+| 実行ごとに変わるログ・短い出力・多数のエラー | [agent-observability/fixtures/policy-output-edge](../fixtures/policy-output-edge/) |
 | CI の監視と再実行 | [agent-observability/fixtures/policy-ci](../fixtures/policy-ci/) |
 
 実行前に、課題で使うシェルから Python、検索ツール、作業ディレクトリへのアクセスを確認する。標準エラーに環境由来の警告がある場合は、課題の標準出力と区別して記録する。前後の途中で環境を変えない。
