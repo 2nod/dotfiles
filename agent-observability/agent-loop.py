@@ -146,6 +146,11 @@ def plan_next(root, entries, args):
 
 def run(args):
     root = args.directory
+    if args.command == 'tick':
+        from policy_schedule import tick
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with locked(root):
+            return tick(root, source_roots(args.sources), args.as_of)
     if args.command == 'observe':
         from archive_evidence import inspect_archives
 
@@ -184,6 +189,10 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
+    tick = commands.add_parser('tick', help='measure closed days and compare excerpts for the last closed week')
+    tick.add_argument('directory', type=Path)
+    tick.add_argument('--sources', type=Path)
+    tick.add_argument('--as-of', help='JST date, YYYY-MM-DD (for offline checks)')
     observe = commands.add_parser('observe', help='audit indexed Codex archives with Python 3.14')
     observe.add_argument('directory', type=Path, nargs='?', default=default_root())
     observe.add_argument('--sources', type=Path)
@@ -203,7 +212,7 @@ def main():
         print(json.dumps(run(parser.parse_args()), indent=2, ensure_ascii=False))
     except ImportError:
         parser.error('archive audit requires Python 3.14 with compression.zstd')
-    except (ValueError, OSError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
+    except (ValueError, OSError, EOFError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
         parser.error(str(error))
 
 

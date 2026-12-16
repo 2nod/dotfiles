@@ -96,3 +96,31 @@ python3 "$loop" plan /path/to/next-replay --previous "$run" /path/to/new-rounds/
 `evaluate` は比較ごとに保存し、再実行時に完了分を飛ばす。途中で入力が変わったら新しい保存先を使う。`discover` でモデル・実行環境・指示の版ごとの結果、失敗や欠測、個別ケースの出力量や呼び出し回数の増加を確認し、次に試す仮説を一つ選ぶ。
 
 `next` は仮説と使用済みの入力履歴を `next.json` に保存する。`--previous` で引き継ぐと、採点基準だけを変えた場合も同じ入力を `reused_inputs` に数える。比較対象は合成ファイルのハッシュ、依頼文、割り込み、追質問。表現だけ変えた類似例は人が確認し、独立した検証から除外する。
+
+## 6. 日次で候補を探し、週次で抜粋を比較する
+
+`tick` は起動のたびに日本時間で終了した日と週を調べる。Python 3.14 を使い、個人用の保存先を指定する。
+
+```sh
+base="$HOME/.local/share/agent-observability/policy-loop"
+python3.14 -B agent-observability/agent-loop.py tick "$base/state"
+```
+
+初回は前週月曜から昨日まで、以降は同じ範囲の未保存分だけを処理する。毎朝実行すると月曜に前週の比較ができる。スリープなどで遅れた場合も次の起動でこの範囲を補う。古い週の再現には、別の保存先で `--as-of YYYY-MM-DD` を使う。ファイルが読めずに中断したら原因を直して同じコマンドを再実行する。
+
+- `state/days/YYYY-MM-DD.json` に実行環境ごとのテキスト出力数、文字数、4,000字以上の出力数、対象語を含む長い出力数と、従来の抜粋で種類が欠けた出力数を残す。4,000字は試行用のしきい値。
+- `state/weeks/週初日.json` に直前の月曜から日曜までの比較を残す。週内で同じ本文は一度だけ数える。前週のファイルがあれば `next_limit` と `next_match_window` を引き継ぐ。
+- 観測対象は Codex の応答に含まれるツール結果、Claude Code の user メッセージ内の tool_result、Pi の toolResult。本文はメモリ上で処理し、実行環境と呼び出しIDが同じ出力をまとめる。元の JSONL がない場合は圧縮版も読む。時刻やIDが欠けたもの、画像など文字列のない結果は集計外。保存済みの日の後着分や未対応形式は拾えない。週次の `scan_issues` は読み取ったファイル全体での検出数。
+- 比較するのは各行の先頭の該当語（ERROR、WARN、FAIL など）が抜粋に残るかどうか。従来の先頭3行と末尾1行に対し、候補は両端と未出の種類を優先する。初回はどちらも一致行を最大4行、各行の先頭400字までとする。見落としが残れば次の週は該当語を含む400字を試し、その後は抜粋量と欠落に応じて4〜8行の間で調整する。
+- `missed_outputs` は1種類以上欠けた出力数。`excerpt_chars` には周辺行や書式を含めない。見落とす出力が減り、合計文字数が増えず、読み取り上の問題もない場合だけ `review` とする。実際に障害があったか、回答が正しいかは別に調べる。モデルの実行、修正の採用、外部送信は自動化しない。
+
+macOS では個人の LaunchAgent から毎日9時とログイン時に起動できる。作業用ブランチを片付けても動くように、実行ファイルを保存先の `app` に固定し、Python 3.14 を `python/bin/python3` に用意する。Nix store の Python を使う場合は GC root を保存先に置く。作業ツリーの更新は自動反映されない。
+
+```sh
+base="$HOME/.local/share/agent-observability/policy-loop"
+label=local.dotfiles.agent-policy-loop
+launchctl print "gui/$(id -u)/$label"
+tail "$base/runs.log" "$base/errors.log"
+```
+
+停止する場合は `launchctl bootout "gui/$(id -u)/$label"` を実行し、次のログインでの再開を防ぐには `~/Library/LaunchAgents/local.dotfiles.agent-policy-loop.plist` を LaunchAgents の外に移す。結果と採点票は残る。
