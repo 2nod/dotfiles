@@ -49,7 +49,7 @@ class SharedInstructionsTest(unittest.TestCase):
             ('相談と作業範囲', ALL),
             ('レビューと動作確認', ALL),
             ('作業結果の報告', ALL),
-            ('大きな出力の扱い', (CODEX, CLAUDE)),
+            ('大量のログ', (CODEX, CLAUDE)),
         ]:
             with self.subTest(title=title):
                 files = {path: (ROOT / path).read_text(encoding='utf-8') for path in targets}
