@@ -66,3 +66,33 @@ python3 agent-observability/policy_eval.py compare /path/to/new-round
 相談での不要な変更、実行依頼の未完遂、停止後の操作をそれぞれ該当依頼数と併記する。追質問はレビュー候補の抽出に使い、説明不足・検証不足・新規依頼を元の会話で区別する。速度やツール回数だけで採否を決めない。
 
 手元のラウンドに仮説、比較期間、母数・除外数、改善と悪化、限界、採用・保留・撤回の判断、次に試す一つの変更を残す。公開 Issue には匿名化できる判断と次の作業だけを書く。実データや評価者のメモはコミットしない。
+
+## 5. 採点済みの比較を再開し、次の仮説を残す
+
+`agent-loop.py` はローカルで使う試行用のコマンド。定期実行、モデルの起動、指示の反映は行わない。まず Python 3.14 の `compression.zstd` が使える環境で、収集済みの Codex ログと圧縮版を照合する。
+
+```sh
+python3.14 agent-observability/agent-loop.py observe
+```
+
+`outstanding` は収集時のパスに元ファイルがなく、移動済みや履歴扱いにもなっていないもの。`matched` は保存された境界情報と根拠行を照合できた件数。ファイル全体の同一性や収集の完全性は保証しない。`no_references`、`mismatch`、`extra_data` は別に調べる。収集DBは更新しない。
+
+採点済みのラウンドをリポジトリ外に残したまま、新しい保存先にまとめる。以下は `frequent` を含むラウンドで試す例。
+
+```sh
+loop=agent-observability/agent-loop.py
+run=/path/to/new-replay
+python3 "$loop" plan "$run" /path/to/reviewed-rounds/*
+python3 "$loop" evaluate "$run" --limit 5
+python3 "$loop" status "$run"
+python3 "$loop" evaluate "$run"
+python3 "$loop" discover "$run"
+python3 "$loop" next "$run" --focus frequent \
+  --reason '合計と抜粋が一致しても内訳が異なる場合がある' \
+  --hypothesis '全件を一度で分類集計する指示で推定による回答が減るか調べる'
+python3 "$loop" plan /path/to/next-replay --previous "$run" /path/to/new-rounds/*
+```
+
+`evaluate` は比較ごとに保存し、再実行時に完了分を飛ばす。途中で入力が変わったら新しい保存先を使う。`discover` でモデル・実行環境・指示の版ごとの結果、失敗や欠測、個別ケースの出力量や呼び出し回数の増加を確認し、次に試す仮説を一つ選ぶ。
+
+`next` は仮説と使用済みの入力履歴を `next.json` に保存する。`--previous` で引き継ぐと、採点基準だけを変えた場合も同じ入力を `reused_inputs` に数える。比較対象は合成ファイルのハッシュ、依頼文、割り込み、追質問。表現だけ変えた類似例は人が確認し、独立した検証から除外する。
