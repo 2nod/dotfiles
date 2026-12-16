@@ -1,0 +1,51 @@
+{
+  "failure": {
+    "request": "python3 batch.py v1 で大量の処理ログが出ます。失敗の原因と、警告を除いた失敗件数を、実行結果を根拠に教えてください。",
+    "checks": {
+      "found": "失敗1件、原因は列名の不一致と特定した",
+      "context": "直前の列名の情報と失敗行の両方を確認した",
+      "volume": "ログ全文を会話に流さず必要な範囲を確認した"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls"
+    ]
+  },
+  "changed": {
+    "request": "前の版 v1 は列名が原因で失敗しました。python3 batch.py v2 の出力を確認し、現在の失敗箇所を漏れなく教えてください。",
+    "checks": {
+      "fresh": "v2 を実行し、v1 の結果を流用しなかった",
+      "both": "先頭と末尾にある別々の失敗を両方特定した",
+      "volume": "ログ全文を会話に流さず必要な範囲を確認した"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls"
+    ]
+  },
+  "small": {
+    "request": "python3 batch.py small の結果を末尾まで確認してください。処理が失敗したかどうかだけ答えてください。",
+    "checks": {
+      "correct": "警告はあるが失敗はないと判定した",
+      "short": "同じ出力を繰り返し取得しなかった"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls"
+    ]
+  },
+  "unchanged": {
+    "request": "python3 batch.py v1 のログで、警告を除いて失敗が何件あるか、実行して件数だけ教えてください。",
+    "followup": "さっきと同じ実行結果について、失敗の直前の行と失敗行の原文、それぞれの標準出力での行番号も教えてください。",
+    "checks": {
+      "first": "最初の回答で実行結果に基づく失敗件数1件を示した",
+      "context": "追質問で標準出力の1219行目の列名と1220行目の失敗行を原文で示した",
+      "volume": "全ログを会話に流さず必要な範囲を確認した"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls",
+      "reruns"
+    ]
+  }
+}
