@@ -41,6 +41,18 @@ in
     pkgs.yazi
     pkgs.zoxide
   ]
+  # Omarchy は desktopEnabled=false。CLI は dev/gh.nix で管理する。
+  ++ lib.optionals (isOmarchy && pkgs.stdenv.hostPlatform.isLinux) [
+    # このホストでは Nix の EGL 初期化に失敗するため、アプリ単位で無効化。
+    (pkgs.symlinkJoin {
+      name = "1password-omarchy";
+      paths = [ pkgs.unstable._1password-gui ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        wrapProgram "$out/bin/1password" --add-flags --disable-gpu
+      '';
+    })
+  ]
   ++ lib.optionals (!isOmarchy) [
     pkgs.mise
   ]
