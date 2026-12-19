@@ -16,7 +16,6 @@ let
       dotfilesDir = "/Users/${host.user}/dotfiles";
       # 連絡・個人メモ・重複端末・メニューバー補助を外し、エージェント実行と最低限の操作に絞る
       desktop = false;
-      onePasswordGui.enable = true;
 
       extraModules = [
         {
@@ -74,7 +73,6 @@ in
 {
   "personal" = {
     user = "tsuno";
-    onePasswordGui.enable = true;
     # system = "aarch64-darwin"; # Apple Silicon / Intel を切り替える場合に明示
     # hostName = "tsuno-air"; # 任意。未指定なら変更しない
     # dotfilesディレクトリのパス（オプション、デフォルト: /Users/${user}/dotfiles）
@@ -89,7 +87,6 @@ in
 
   "work" = {
     user = "tsuno";
-    onePasswordGui.enable = true;
     # system = "aarch64-darwin"; # Apple Silicon / Intel を切り替える場合に明示
     # hostName = "tsuno-pro"; # 任意。未指定なら変更しない
     # dotfilesディレクトリのパス（オプション、デフォルト: /Users/${user}/dotfiles）
@@ -106,10 +103,7 @@ in
   # 常駐エージェント機（2号機以降は agent-hosts.nix へ追加してここに 1 行足す）
   "agent-host-darwin" = mkDarwinAgentHost "darwin-01";
   "agent-host-omarchy" = mkOmarchyAgentHost "omarchy-01" // {
-    onePasswordGui = {
-      enable = true;
-      # この端末では Nix の EGL 初期化に失敗するため、1Password のみ GPU を無効化。
-      disableGpu = true;
-    };
+    # この端末では 1Password が EGL 初期化に失敗する。
+    onePasswordDisableGpu = true;
   };
 }

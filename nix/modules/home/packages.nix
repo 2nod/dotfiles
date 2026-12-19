@@ -41,9 +41,9 @@ in
     pkgs.yazi
     pkgs.zoxide
   ]
-  ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux && (profile.onePasswordGui.enable or false)) [
+  ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux && (desktopEnabled || isOmarchy)) [
     (
-      if profile.onePasswordGui.disableGpu or false then
+      if profile.onePasswordDisableGpu or false then
         pkgs.symlinkJoin {
           name = "1password-no-gpu";
           paths = [ pkgs.unstable._1password-gui ];

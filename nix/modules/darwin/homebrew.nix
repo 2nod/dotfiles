@@ -2,7 +2,6 @@
   config,
   lib,
   user,
-  profile ? { },
   ...
 }:
 let
@@ -45,6 +44,7 @@ in
     # 非自己更新 cask は従来どおり onActivation.upgrade で更新される。
     casks = [
       # 全プロファイル共通ベース（エージェント・認証・ブラウザ・基本操作）
+      "1password"
       "1password-cli"
       "alt-tab"
       # Antigravity CLI (agy)。自動更新無効ラッパーで Homebrew が更新を管理する。
@@ -62,7 +62,6 @@ in
       # 短縮名は本体側に解決されるため brew bundle が必ず失敗する。
       "stablyai/orca/orca"
     ]
-    ++ lib.optional (profile.onePasswordGui.enable or false) "1password"
     ++ lib.optionals desktopEnabled [
       # フルデスクトップ専用（連絡・個人アプリ・重複端末・メニューバー補助）
       "anki"
