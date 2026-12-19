@@ -2,11 +2,13 @@
   config,
   lib,
   pkgs,
+  profile ? { },
   ...
 }:
 let
   cfg = config.dotfiles.githubAuth.onePassword;
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  isOmarchy = profile.omarchy or false;
 
   resolverPython = pkgs.writeText "gh-op-exec.py" ''
     import hashlib
@@ -437,7 +439,7 @@ in
         ghWithTokenBin
         ghAuthRefreshBin
       ]
-      ++ lib.optionals isLinux [
+      ++ lib.optionals (isLinux && !isOmarchy) [
         pkgs._1password-cli
       ];
     })
