@@ -119,7 +119,7 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
 
 常駐機プロファイルでは [programs/dev/gh.nix](nix/modules/home/programs/dev/gh.nix) の `dotfiles.githubAuth.onePassword.enable = true` により、会社 org に届く OAuth（`gho_*`）ではなく、1Password に保存した個人レポ限定の fine-grained PAT（`github_pat_*`）を `GH_TOKEN` として `gh` 実行時のみ注入します。`git` の HTTPS 認証も [programs/dev/git/default.nix](nix/modules/home/programs/dev/git/default.nix) からこのラッパー経由の `gh auth git-credential` に固定されます（`personal` / `work` プロファイルには影響しません）。
 
-- 1Password CLI (`op`) は `agent-host-darwin` では Homebrew Cask `1password-cli`、`agent-host-omarchy` では Home Manager（`pkgs._1password-cli`）から導入されます。
+- 1Password CLI (`op`) は `agent-host-darwin` では Homebrew Cask `1password-cli`、`agent-host-omarchy` では `home-manager switch` 後に `sudo ~/.local/bin/omarchy-apply-op` で `/usr/local/bin/op`（`root:onepassword-cli`, GID `31002`, `2755`）へ配置します（Nix 優先 `PATH` の競合を防ぐため `home.packages` には含めません）。
 - 無人取得には 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
 - 取得した PAT は `github_pat_` プレフィックスを検証し、ユーザー専用の一時ディレクトリ（Linux は `$XDG_RUNTIME_DIR/dotfiles-gh-auth` の tmpfs、macOS は `$TMPDIR/dotfiles-gh-auth-<uid>`、権限 `0700` / ファイル `0600`）へ 1 時間キャッシュします。取得失敗時は keyring へフォールバックせず fail-closed で終了します。
 - 既定の 1Password 参照先は `op://Agent-Hosts/github-agent-pat/token`、Service Account トークン配置先は `~/.config/agent-host/op-service-account-token`（`chmod 600`、Git 管理外）です。

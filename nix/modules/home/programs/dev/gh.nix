@@ -437,7 +437,7 @@ in
         ghWithTokenBin
         ghAuthRefreshBin
       ]
-      ++ lib.optionals isLinux [
+      ++ lib.optionals (isLinux && cfg.opBin == "${pkgs._1password-cli}/bin/op") [
         pkgs._1password-cli
       ];
     })
