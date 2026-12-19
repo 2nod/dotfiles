@@ -2,11 +2,13 @@
   config,
   lib,
   pkgs,
+  profileName ? "",
   ...
 }:
 let
   cfg = config.dotfiles.githubAuth.onePassword;
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  skipOpPackage = profileName == "agent-host-omarchy" && cfg.opBin == "/usr/local/bin/op";
 
   resolverPython = pkgs.writeText "gh-op-exec.py" ''
     import hashlib
@@ -437,7 +439,7 @@ in
         ghWithTokenBin
         ghAuthRefreshBin
       ]
-      ++ lib.optionals (isLinux && cfg.opBin == "${pkgs._1password-cli}/bin/op") [
+      ++ lib.optionals (isLinux && !skipOpPackage) [
         pkgs._1password-cli
       ];
     })
