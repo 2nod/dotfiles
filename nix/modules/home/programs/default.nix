@@ -29,6 +29,9 @@ in
     ./dev/delta.nix
     ./dev/lazygit
   ]
+  ++ lib.optionals isOmarchy [
+    ./desktop/anki
+  ]
   ++ lib.optionals (!isOmarchy) [
     ./agents/cursor.nix
   ]
