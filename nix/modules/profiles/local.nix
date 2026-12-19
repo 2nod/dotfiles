@@ -56,6 +56,7 @@ let
       omarchy = true;
 
       extraModules = [
+        ../home/omarchy-op.nix
         {
           dotfiles.homeAutoSwitch.enable = true;
           dotfiles.githubAuth.onePassword.enable = true;
