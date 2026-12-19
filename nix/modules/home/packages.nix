@@ -56,6 +56,25 @@ in
         pkgs.unstable._1password-gui
     )
   ]
+  ++ lib.optionals isOmarchy [
+    (
+      if profile.ankiIntelVaapi or false then
+        pkgs.symlinkJoin {
+          name = "anki-intel-vaapi";
+          paths = [ pkgs.unstable.anki ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            for bin in anki ankiw; do
+              if [ -e "$out/bin/$bin" ]; then
+                wrapProgram "$out/bin/$bin" --set LIBVA_DRIVERS_PATH "${pkgs.unstable.intel-media-driver}/lib/dri"
+              fi
+            done
+          '';
+        }
+      else
+        pkgs.unstable.anki
+    )
+  ]
   ++ lib.optionals (!isOmarchy) [
     pkgs.mise
   ]

@@ -106,5 +106,6 @@ in
   "agent-host-omarchy" = mkOmarchyAgentHost "omarchy-01" // {
     # この端末では 1Password が EGL 初期化に失敗する。
     onePasswordDisableGpu = true;
+    ankiIntelVaapi = true;
   };
 }
