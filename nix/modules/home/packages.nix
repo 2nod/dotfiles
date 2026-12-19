@@ -41,6 +41,21 @@ in
     pkgs.yazi
     pkgs.zoxide
   ]
+  ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux && (desktopEnabled || isOmarchy)) [
+    (
+      if profile.onePasswordDisableGpu or false then
+        pkgs.symlinkJoin {
+          name = "1password-no-gpu";
+          paths = [ pkgs.unstable._1password-gui ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            wrapProgram "$out/bin/1password" --add-flags --disable-gpu
+          '';
+        }
+      else
+        pkgs.unstable._1password-gui
+    )
+  ]
   ++ lib.optionals (!isOmarchy) [
     pkgs.mise
   ]
