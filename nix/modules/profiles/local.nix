@@ -56,6 +56,7 @@ let
       omarchy = true;
 
       extraModules = [
+        ../home/omarchy-op.nix
         {
           dotfiles.homeAutoSwitch.enable = true;
           dotfiles.githubAuth.onePassword.enable = true;
@@ -102,14 +103,8 @@ in
 
   # 常駐エージェント機（2号機以降は agent-hosts.nix へ追加してここに 1 行足す）
   "agent-host-darwin" = mkDarwinAgentHost "darwin-01";
-  "agent-host-omarchy" =
-    let
-      base = mkOmarchyAgentHost "omarchy-01";
-    in
-    base
-    // {
-      # この端末では 1Password が EGL 初期化に失敗する。
-      onePasswordDisableGpu = true;
-      extraModules = base.extraModules ++ [ ../home/omarchy-op.nix ];
-    };
+  "agent-host-omarchy" = mkOmarchyAgentHost "omarchy-01" // {
+    # この端末では 1Password が EGL 初期化に失敗する。
+    onePasswordDisableGpu = true;
+  };
 }

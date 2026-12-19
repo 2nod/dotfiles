@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
-  # op 更新後も手動で sudo ~/.local/bin/omarchy-apply-op を実行する。
+  # nix run .#switch 時は Home Manager 成功後に --check を一般権限で実行し、
+  # 差分時のみ対話端末から Nix ストア上の固定スクリプトを sudo 実行する。
   # Nix ストアは変更せず、公式 CLI のコピーにのみ専用の実効グループ (GID >= 1000) を付ける。
   dotfiles.githubAuth.onePassword.opBin = "/usr/local/bin/op";
   home.file.".local/bin/omarchy-apply-op".source = pkgs.writeShellScript "omarchy-apply-op" ''
@@ -10,6 +11,21 @@
     dst=/usr/local/bin/op
     group=onepassword-cli
     target_gid=31002
+    mode=apply
+    if (( $# == 1 )) && [[ $1 == --check ]]; then
+      mode=check
+    elif (( $# != 0 )); then
+      echo "Usage: $0 [--check]" >&2; exit 2
+    fi
+    if [[ $mode == check ]]; then
+      entry=$(getent group "$group") || exit 1
+      IFS=: read -r _ _ gid _ <<< "$entry"
+      [[ $gid =~ ^[0-9]+$ ]] && (( 10#$gid >= 1000 && 10#$gid != 65534 )) || exit 1
+      [[ -f $dst && ! -L $dst ]] || exit 1
+      [[ $(stat -c %u:%g:%a "$dst") == 0:$gid:2755 ]] || exit 1
+      cmp -s "$src" "$dst"
+      exit $?
+    fi
     if (( EUID != 0 )); then echo "Run with sudo" >&2; exit 1; fi
     if [[ -L $dst || -e $dst ]]; then
       if [[ -L $dst || ! -f $dst || $(stat -c %u:%G:%a "$dst") != 0:$group:2755 ]]; then

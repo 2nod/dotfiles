@@ -357,6 +357,39 @@
         let
           pkgs = mkPkgs system;
           treefmtEval = mkTreefmtEval system;
+          omarchyOpProfiles = lib.filterAttrs (
+            name: profile:
+            (profileSystem profile) == system
+            && (profile.omarchy or false)
+            && (homeConfigs.${name}.config.home.file ? ".local/bin/omarchy-apply-op")
+          ) linuxProfiles;
+          omarchyOpApplyCases = lib.concatStringsSep "\n" (
+            lib.mapAttrsToList (
+              name: _:
+              let
+                applyScript = homeConfigs.${name}.config.home.file.".local/bin/omarchy-apply-op".source;
+                apply = lib.escapeShellArg "${applyScript}";
+              in
+              ''
+                ${lib.escapeShellArg name})
+                  rc=0
+                  ${apply} --check || rc=$?
+                  case "$rc" in
+                    0) ;;
+                    1)
+                      if [ -t 0 ] && [ -t 1 ]; then
+                        echo "Updating /usr/local/bin/op (requires sudo)..."
+                        PATH=/usr/bin /usr/bin/sudo -- ${apply}
+                      else
+                        echo "Pending: /usr/local/bin/op update requires an interactive terminal (run: sudo ${applyScript})." >&2
+                      fi
+                      ;;
+                    *) exit "$rc" ;;
+                  esac
+                  ;;
+              ''
+            ) omarchyOpProfiles
+          );
         in
         {
           build = {
@@ -451,6 +484,11 @@
                     ${
                       home-manager.packages.${system}.default
                     }/bin/home-manager switch --flake .#"$PROFILE" -b before-home-manager
+                    ${lib.optionalString (omarchyOpProfiles != { }) ''
+                      case "$PROFILE" in
+                        ${omarchyOpApplyCases}
+                      esac
+                    ''}
                     ;;
                   *)
                     echo "Building and switching darwin configuration for profile: $PROFILE"
