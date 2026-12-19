@@ -378,10 +378,10 @@
                     0) ;;
                     1)
                       if [ -t 0 ] && [ -t 1 ]; then
-                        echo "Updating /usr/local/bin/op (requires sudo)..."
+                        echo "Updating 1Password CLI / Polkit policy (requires sudo)..."
                         PATH=/usr/bin /usr/bin/sudo -- ${apply}
                       else
-                        echo "Pending: /usr/local/bin/op update requires an interactive terminal (run: sudo ${applyScript})." >&2
+                        echo "Pending: 1Password CLI / Polkit policy update requires an interactive terminal (run: sudo ${applyScript})." >&2
                       fi
                       ;;
                     *) exit "$rc" ;;
