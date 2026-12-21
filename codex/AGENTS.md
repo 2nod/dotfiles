@@ -2,6 +2,12 @@
 
 Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 
+## 画面ロック中の作業
+
+- 同じ結果を確認できる場合は、許可済みの CLI・API・MCP を優先する。Web の動作確認には、利用できれば Playwright などのヘッドレスブラウザを使う。
+- `screen_locked` などで画面操作が止まったら、ロックやセキュリティ設定を変えずに代替手段を探す。送信や更新の成否が不明なときは、反映状況を確認できるまで再実行しない。
+- 画面操作や本人認証が必要な工程だけを保留し、独立した作業を続ける。最後に、未完了の工程と再開に必要な操作を伝える。
+
 ## スキル
 
 - runtimeの一覧とproject docsにある名前・description・pathを使う。明示指定または用途が明確に合う場合だけ、そのturnで適用する。
