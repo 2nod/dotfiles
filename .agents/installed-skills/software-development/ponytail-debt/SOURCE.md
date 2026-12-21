@@ -2,5 +2,5 @@
 
 - Repository: https://github.com/DietrichGebert/ponytail
 - Source file: https://github.com/DietrichGebert/ponytail/tree/main/skills/ponytail-debt
-- Pinned commit: `ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10`
-- Pinned raw file: https://raw.githubusercontent.com/DietrichGebert/ponytail/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/skills/ponytail-debt/SKILL.md
+- Pinned commit: `c01848810e995f356b91dfcf5d1d24fa8c5dda67`
+- Pinned raw file: https://raw.githubusercontent.com/DietrichGebert/ponytail/c01848810e995f356b91dfcf5d1d24fa8c5dda67/skills/ponytail-debt/SKILL.md
