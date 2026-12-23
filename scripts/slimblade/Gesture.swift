@@ -8,7 +8,7 @@ struct Gesture {
     private var y = 0
     private var firedAt: TimeInterval?
     private var lastMotion: TimeInterval?
-    private var lastSide: Action?
+    private var lastDirection: Action?
     var fired: Bool { firedAt != nil }
 
     init(_ button: Button) { self.button = button }
@@ -19,34 +19,36 @@ struct Gesture {
         defer { lastMotion = now }
         if let firedAt {
             guard button == .upperRight else { return nil }
-            // A pause starts a fresh stroke. Otherwise allow reversing but
-            // never turn the tail of a single spin into another Space switch.
             if let lastMotion, now - lastMotion >= 0.10 {
                 x = 0
-                lastSide = nil
+                y = 0
+                lastDirection = nil
             }
             guard now - firedAt >= 0.30 else { return nil }
-            x += dx
-            if lastSide == .right { x = min(0, x) }
-            if lastSide == .left { x = max(0, x) }
-            guard abs(x) >= 180 else { return nil }
-        } else {
-            x += dx
-            y += dy
-            let major = max(abs(x), abs(y))
-            guard major >= 180, major * 4 >= min(abs(x), abs(y)) * 5 else { return nil }
         }
 
-        firedAt = now
+        x += dx
+        y += dy
+        let major = max(abs(x), abs(y))
+        guard major >= 180, major * 4 >= min(abs(x), abs(y)) * 5 else { return nil }
+
+        // Discard the tail of a spin in chunks so it cannot accumulate across turns.
         defer { x = 0; y = 0 }
         if button == .upperLeft {
+            firedAt = now
             guard abs(x) > abs(y) else { return nil }
             return x > 0 ? .forward : .back
         }
+
+        let direction: Action
         if abs(x) > abs(y) {
-            lastSide = x > 0 ? .right : .left
-            return lastSide
+            direction = x > 0 ? .right : .left
+        } else {
+            direction = y > 0 ? .down : .up
         }
-        return y > 0 ? .down : .up
+        guard direction != lastDirection else { return nil }
+        lastDirection = direction
+        firedAt = now
+        return direction
     }
 }

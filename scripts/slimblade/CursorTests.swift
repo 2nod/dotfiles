@@ -16,6 +16,8 @@ func testCursor() {
             precondition(gesture?.move(dx: -800, dy: 10, at: 0.02) == nil)
             precondition(gesture?.move(dx: -350, dy: 10, at: 0.5) == .left)
             precondition(gesture?.move(dx: 350, dy: 10, at: 1) == .right)
+            precondition(gesture?.move(dx: 1, dy: 350, at: 1.5) == .down)
+            precondition(gesture?.move(dx: 0, dy: -300, at: 2) == .up)
             for release in [false, true] {
                 if release { button(.upperRight, false, device) }
                 CGWarpMouseCursorPosition(offset)

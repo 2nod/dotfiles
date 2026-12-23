@@ -40,35 +40,35 @@ enum Tests {
         precondition(right.move(dx: 170, dy: 170) == nil)
         precondition(right.move(dx: 20, dy: 20) == nil)
         precondition(right.move(dx: 60, dy: 0) == .right)
-        // A second roll must work with the same button-down, on either side.
-        for dx in [-250, 250] {
-            let side: Gesture.Action = dx < 0 ? .left : .right
-            let opposite: Gesture.Action = dx < 0 ? .right : .left
-            var held = Gesture(.upperRight)
-            precondition(held.move(dx: 0, dy: -500, at: 0) == .up)
-            precondition(held.move(dx: dx, dy: 0, at: 0.5) == side)
-            precondition(held.move(dx: dx, dy: 0, at: 1) == side)
-            precondition(held.move(dx: -dx, dy: 0, at: 1.5) == opposite)
-
-            var horizontal = Gesture(.upperRight)
-            precondition(horizontal.move(dx: dx, dy: 0, at: 0) == side)
-            // A single spin must not skip multiple Spaces. Reversal needs no pause.
-            for t in 1...30 {
-                precondition(horizontal.move(dx: dx, dy: 0, at: Double(t) / 50) == nil)
+        // Check all 16 transitions without releasing the upper-right button.
+        let rolls: [(Int, Int, Gesture.Action)] = [
+            (-250, 0, .left), (250, 0, .right), (0, -250, .up), (0, 250, .down)
+        ]
+        for (dx, dy, first) in rolls {
+            for (nextX, nextY, second) in rolls {
+                var held = Gesture(.upperRight)
+                precondition(held.move(dx: dx, dy: dy, at: 0) == first)
+                // A single uninterrupted roll must never fire twice.
+                for tick in 1...30 {
+                    precondition(held.move(dx: dx, dy: dy, at: Double(tick) / 50) == nil)
+                }
+                let nextTime = first == second ? 0.8 : 0.62
+                precondition(held.move(dx: nextX, dy: nextY, at: nextTime) == second)
             }
-            precondition(horizontal.move(dx: -dx, dy: 0, at: 0.62) == opposite)
-            precondition(horizontal.move(dx: -dx, dy: 0, at: 1.12) == opposite)
         }
         var held = Gesture(.upperRight)
         precondition(held.move(dx: 0, dy: -500, at: 0) == .up)
         precondition(held.move(dx: 900, dy: 0, at: 0.04) == nil)
-        precondition(held.move(dx: 0, dy: -600, at: 0.5) == nil)
-        precondition(held.move(dx: 130, dy: 0, at: 0.55) == nil)
+        precondition(held.move(dx: 0, dy: -600, at: 0.5) == .up)
+        precondition(held.move(dx: 130, dy: 0, at: 0.9) == nil)
         precondition(held.move(dx: 130, dy: 0, at: 1.1) == nil)
         precondition(held.move(dx: 60, dy: 0, at: 1.12) == .right)
+        precondition(held.move(dx: 0, dy: 220, at: 1.6) == .down)
+        precondition(held.move(dx: 0, dy: -240, at: 2.1) == .up)
+        precondition(held.move(dx: -250, dy: 0, at: 2.6) == .left)
         var history = Gesture(.upperLeft)
         precondition(history.move(dx: 300, dy: 0, at: 0) == .forward)
         precondition(history.move(dx: -300, dy: 0, at: 1) == nil)
-        print("All six gestures, held rolls and keyboard events passed")
+        print("All six gestures, 16 held transitions and keyboard events passed")
     }
 }
