@@ -278,33 +278,6 @@
       "source": "installed",
       "evaluation_scope": "usage-only"
     },
-    "html": {
-      "purpose": "内容をブラウザで読める視覚的な説明にする",
-      "evidence": "意味の保存と情報階層と狭い画面での可読性",
-      "script_candidate": "共有CSS適用、HTMLとリンクと表示検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "installed-skills/writing/html/SKILL.md",
-      "source": "installed",
-      "evaluation_scope": "usage-only",
-      "human_review_required": true,
-      "human_review_focus": [
-        "共通構成・表記への一貫性",
-        "必要な情報の見つけやすさ",
-        "読みやすさ・視覚的な理解",
-        "不要な重複・空欄・装飾"
-      ]
-    },
     "show-me": {
       "purpose": "現在の疑問を解く最小限の視覚説明を作る",
       "evidence": "図から疑問への答えが読み取れ不要な周辺情報を増やさない",
