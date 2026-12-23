@@ -31,10 +31,10 @@ plutil -insert RunAtLoad -bool true "$tmp/agent.plist"
 plutil -insert StandardOutPath -string "$log" "$tmp/agent.plist"
 plutil -insert StandardErrorPath -string "$log" "$tmp/agent.plist"
 if [ -e "$app" ]; then
-    test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "$label"
+	test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "$label"
 fi
 if launchctl print "$domain/$label" >/dev/null 2>&1; then
-    launchctl bootout "$domain/$label"
+	launchctl bootout "$domain/$label"
 fi
 if [ -e "$app" ]; then mv "$app" "$tmp/old.app"; fi
 mv "$tmp/$name.app" "$app"
