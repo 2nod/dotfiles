@@ -120,6 +120,8 @@ IOHIDManagerRegisterInputValueCallback(manager, { _, _, _, value in
             guard let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
                   navigationApps.contains(app) else { return }
         }
+        // Keep the disconnect fail-safe, even for a long series of swipes.
+        timeout?.fireDate = Date(timeIntervalSinceNow: 8)
         report("gesture \(action)")
         restoreCursor()
         action.send()

@@ -12,8 +12,10 @@ func testCursor() {
         for _ in 0..<3 {
             button(.upperRight, true, device)
             CFRunLoopRunInMode(.defaultMode, 0.04, false)
-            precondition(gesture?.move(dx: 1, dy: -1019) == .up)
-            precondition(gesture?.move(dx: -800, dy: 10) == nil)
+            precondition(gesture?.move(dx: 1, dy: -1019, at: 0) == .up)
+            precondition(gesture?.move(dx: -800, dy: 10, at: 0.02) == nil)
+            precondition(gesture?.move(dx: -350, dy: 10, at: 0.5) == .left)
+            precondition(gesture?.move(dx: 350, dy: 10, at: 1) == .right)
             for release in [false, true] {
                 if release { button(.upperRight, false, device) }
                 CGWarpMouseCursorPosition(offset)
