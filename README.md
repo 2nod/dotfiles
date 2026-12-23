@@ -61,6 +61,7 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 | エージェントのコマンド制限 | [codex/rules/README.md](codex/rules/README.md) |
 | pstack の取得と配布 | [docs/design/pstack.md](docs/design/pstack.md) |
 | Karabiner の編集と生成 | [karabiner/README.md](karabiner/README.md) |
+| SlimBlade Pro のジェスチャー設定と使い方 | [scripts/slimblade/README.md](scripts/slimblade/README.md) |
 | 共有スキルの管理 | [.agents/README.md](.agents/README.md) |
 | エージェント利用ログ | [agent-observability/README.md](agent-observability/README.md) |
 
