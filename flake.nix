@@ -550,6 +550,12 @@
             chmod -R u+w repo
             cd repo
             ${pkgs.python3}/bin/python3 .agents/bin/check-skill-triggers
+            ${lib.optionalString (system == "aarch64-darwin") ''
+              bundle=${darwinConfigs.personal.config.home-manager.users.tsuno.programs.agent-skills.bundlePath}
+              test -f "$bundle/orca-computer-use/SKILL.md"
+              ${pkgs.python3}/bin/python3 .agents/bin/check-skill-inventory \
+                --source .agents/installed-skills --target "$bundle"
+            ''}
             touch "$out"
           '';
         }

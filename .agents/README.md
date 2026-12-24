@@ -56,6 +56,7 @@ Nix が `.agents/installed-skills` から配布バンドルを生成する。配
 | Antigravity CLI / App | `~/.gemini/config/skills/` | 名前別に平坦化したバンドルへのリンク |
 
 - Cursor へは重複配布しない。
+- Orca が直下のパスで導入を判定するため、`agent-management/orca-computer-use` は `~/.agents/skills/orca-computer-use` に配布する。Orca の画面から重ねてインストールする必要はない。`orca skills install --skill orca-computer-use --agent universal --dry-run --json` で共有先の操作が `keep` になることを確認できる。
 - このディレクトリを編集しただけでは通常利用へ反映されない。実環境へ配布するときは、依頼された範囲で `nix run .#switch -- <profile>` を実行した後、次の読み取り専用コマンドでスキル名と同梱内容の一致を照合する。
 
 ```sh

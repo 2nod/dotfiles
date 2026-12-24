@@ -304,9 +304,9 @@
         "不要な重複・空欄・装飾"
       ]
     },
-    "computer-use": {
-      "purpose": "プログラム操作で届かない可視ウィンドウをOrcaのGUI操作で扱う",
-      "evidence": "版に対応するguideを読み、対象ウィンドウと操作後の状態を確認する",
+    "orca-computer-use": {
+      "purpose": "CLIやAPIでは操作できないローカルアプリのウィンドウをOrcaで操作する",
+      "evidence": "使用中のOrcaに対応するガイドを読み、対象ウィンドウと操作後の状態を確認する",
       "decision": "unassessed",
       "decision_reason": "目的のみ登録。実行評価は未実施。",
       "required_scenarios": [
@@ -318,7 +318,7 @@
         "status": "out-of-scope",
         "reason": "upstreamの本文を保持し、利用可否だけを評価する。"
       },
-      "path": "installed-skills/agent-management/computer-use/SKILL.md",
+      "path": "installed-skills/agent-management/orca-computer-use/SKILL.md",
       "source": "installed",
       "evaluation_scope": "usage-only",
       "script_candidate": "対象外。版に対応するOrca CLIのguideを使う。"

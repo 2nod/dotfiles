@@ -13,6 +13,7 @@
 }:
 let
   isOmarchy = profile.omarchy or false;
+  orcaComputerUse = "agent-management/orca-computer-use";
   flatSharedSkills = pkgs.runCommand "dotfiles-flat-shared-skills" { } ''
     set -eu
 
@@ -62,9 +63,19 @@ in
       };
     };
 
-    skills.enableAll = [
-      "installed"
-    ];
+    # Orca checks ~/.agents/skills/orca-computer-use directly. Publish it once,
+    # at the root, and keep category paths for the other shared skills.
+    skills = {
+      enable = builtins.attrNames (
+        lib.filterAttrs (
+          id: skill: skill.source == "installed" && id != orcaComputerUse
+        ) config.programs.agent-skills.catalog
+      );
+      explicit.orca-computer-use = {
+        from = "installed";
+        path = orcaComputerUse;
+      };
+    };
 
     # The agents target syncs with `rsync -a --delete`, so anything under
     # ~/.agents/skills that this repo does not own is wiped on every activation.
