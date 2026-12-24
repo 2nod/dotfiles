@@ -41,11 +41,12 @@ def inventory(roots):
     return result
 
 
-def compare(expected, actual):
+def compare(expected, actual, external=()):
+    external = set(external)
     return {
-        'missing': sorted(expected.keys() - actual.keys()),
-        'extra': sorted(actual.keys() - expected.keys()),
-        'changed': sorted(k for k in expected.keys() & actual.keys() if expected[k] != actual[k]),
+        'missing': sorted(expected.keys() - actual.keys() - external),
+        'extra': sorted(actual.keys() - expected.keys() - external),
+        'changed': sorted(k for k in (expected.keys() & actual.keys()) - external if expected[k] != actual[k]),
     }
 
 
@@ -53,12 +54,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', action='append', type=Path, required=True)
     parser.add_argument('--target', action='append', type=Path, required=True)
+    parser.add_argument('--external', action='append', default=[],
+                        help='Skill name verified by its own installer (repeatable).')
     args = parser.parse_args()
     try:
         expected = inventory(args.source)
         if not expected:
             raise ValueError('source inventory is empty')
-        report = {str(p): compare(expected, inventory([p])) for p in args.target}
+        report = {str(p): compare(expected, inventory([p]), args.external) for p in args.target}
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return int(any(any(diff.values()) for diff in report.values()))
     except (OSError, ValueError) as error:

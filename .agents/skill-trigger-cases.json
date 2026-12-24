@@ -1,5 +1,13 @@
 [
   {
+    "id": "orca-computer-use-background",
+    "prompt": "Inspect a native app window in the background with orca computer and take a screenshot without moving my pointer.",
+    "expected": [
+      "agent-management/orca-computer-use"
+    ],
+    "max_rank": 1
+  },
+  {
     "id": "ponytail-simplest-solution",
     "prompt": "ponytailで見て。これ、もっと最小構成にできない？",
     "expected": [

@@ -550,6 +550,21 @@
             chmod -R u+w repo
             cd repo
             ${pkgs.python3}/bin/python3 .agents/bin/check-skill-triggers
+            ${lib.optionalString (system == "aarch64-darwin") ''
+              # Simulate Orca adding its own copies between two Nix activations.
+              export HOME="$TMPDIR/home"
+              syncSkills() {
+                ${darwinConfigs.personal.config.home-manager.users.tsuno.home.activation.agent-skills.data}
+              }
+              syncSkills
+              for name in orca-cli orca-computer-use orchestration; do
+                test ! -e "$HOME/.agents/skills/$name"
+                cp -R ".agents/installed-skills/agent-management/$name" "$HOME/.agents/skills/"
+              done
+              syncSkills
+              ${pkgs.python3}/bin/python3 .agents/bin/check-skill-inventory \
+                --source .agents/installed-skills --target "$HOME/.agents/skills"
+            ''}
             touch "$out"
           '';
         }

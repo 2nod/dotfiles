@@ -22,6 +22,13 @@ inv = load('inventory_helper', 'check-skill-inventory')
 
 
 class SkillHelpersTest(unittest.TestCase):
+    def test_external_skills_can_be_absent_or_differ_without_hiding_other_changes(self):
+        expected = {'app': 'pinned', 'shared': 'current'}
+        for actual in ({'shared': 'old'}, {'shared': 'old', 'app': 'bundled'}):
+            self.assertEqual(inv.compare(expected, actual, ['app']),
+                             {'missing': [], 'extra': [], 'changed': ['shared']})
+        self.assertEqual(inv.compare(expected, {})['missing'], ['app', 'shared'])
+
     def test_inventory_detects_equal_count_replacement_and_stale_reference(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

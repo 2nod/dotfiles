@@ -13,6 +13,13 @@
 }:
 let
   isOmarchy = profile.omarchy or false;
+  # The macOS cask ships its own installer. Other platforms use the pinned skills.
+  orcaSkills = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+    "orca-cli"
+    "orca-computer-use"
+    "orchestration"
+  ];
+  orcaSkillIds = map (name: "agent-management/${name}") orcaSkills;
   flatSharedSkills = pkgs.runCommand "dotfiles-flat-shared-skills" { } ''
     set -eu
 
@@ -62,9 +69,12 @@ in
       };
     };
 
-    skills.enableAll = [
-      "installed"
-    ];
+    # Keep Orca's copies out of all three bundles, including the Claude plugin.
+    skills.enable = builtins.attrNames (
+      lib.filterAttrs (
+        id: skill: skill.source == "installed" && !(builtins.elem id orcaSkillIds)
+      ) config.programs.agent-skills.catalog
+    );
 
     # The agents target syncs with `rsync -a --delete`, so anything under
     # ~/.agents/skills that this repo does not own is wiped on every activation.
@@ -76,6 +86,7 @@ in
       "/.system"
       "/agmsg"
     ]
+    ++ map (name: "/${name}") orcaSkills
     ++ lib.optionals isOmarchy [
       "/omarchy*"
       "/superwhisper"
@@ -105,6 +116,23 @@ in
       };
     };
   };
+
+  # Let Home Manager retire its previous links before Orca inspects the paths.
+  # Never use --force here: it moves conflicting user files into Orca's backups.
+  home.activation.installOrcaSkills =
+    lib.mkIf (config.programs.agent-skills.enable && orcaSkills != [ ])
+      (
+        lib.hm.dag.entryAfter [ "agent-skills" "linkGeneration" ] ''
+          orca=/Applications/Orca.app/Contents/Resources/bin/orca
+          if [ -x "$orca" ]; then
+            CLAUDE_CONFIG_DIR="$HOME/.config/claude" run "$orca" skills install \
+              --agent universal,claude,cursor,antigravity \
+              ${lib.concatMapStringsSep " " (name: "--skill ${name}") orcaSkills}
+          else
+            echo "Orca CLI unavailable. Run switch again after installing Orca." >&2
+          fi
+        ''
+      );
 
   home.file = lib.mkMerge [
     (lib.mkIf (config.programs.agent-skills.enable && !isOmarchy) {
