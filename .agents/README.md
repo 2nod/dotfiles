@@ -55,17 +55,27 @@ Nix が `.agents/installed-skills` から配布バンドルを生成する。配
 | Claude Code | `~/.config/claude/skills/dotfiles-shared-skills/` | 生成プラグインへのリンク |
 | Antigravity CLI / App | `~/.gemini/config/skills/` | 名前別に平坦化したバンドルへのリンク |
 
-- Cursor へは重複配布しない。
-- Orca が直下のパスで導入を判定するため、`agent-management/orca-computer-use` は `~/.agents/skills/orca-computer-use` に配布する。Orca の画面から重ねてインストールする必要はない。`orca skills install --skill orca-computer-use --agent universal --dry-run --json` で共有先の操作が `keep` になることを確認できる。
-- このディレクトリを編集しただけでは通常利用へ反映されない。実環境へ配布するときは、依頼された範囲で `nix run .#switch -- <profile>` を実行した後、次の読み取り専用コマンドでスキル名と同梱内容の一致を照合する。
+Cursor への二重配布を避けるため、Nix は Cursor 専用のコピーを作らない。実環境へ配布するときは、依頼された範囲で `nix run .#switch -- <profile>` を実行する。
+
+### macOS での Orca スキルの管理
+
+Nix で導入する3件を指定し、Home Manager の同期後に Orca 同梱の CLI でインストールする。Orca は `~/.agents/skills/<名前>` に本体を置き、Claude Code・Cursor・Antigravity から同じ本体へリンクする。Nix はこの3件を各バンドルから外し、同期時の削除からも保護する。リポジトリ内の固定版は Linux への配布とオフライン検査に使う。
+
+Orca の画面からも更新できる。既存ファイルを退避する `--force` は自動で使わない。Orca が未導入の場合は、導入後に再度 `switch` を実行する。
+
+次の読み取り専用コマンドで Orca 側の判定と、残りのスキルの内容をそれぞれ確認する。Orca の各操作が `keep` なら変更は不要。
 
 ```sh
+orca skills install --agent universal,claude,cursor,antigravity \
+  --skill orca-cli --skill orca-computer-use --skill orchestration --dry-run --json
+
 python3 .agents/bin/check-skill-inventory \
   --source .agents/installed-skills \
+  --external orca-cli --external orca-computer-use --external orchestration \
   --target ~/.agents/skills \
   --target ~/.config/claude/skills/dotfiles-shared-skills/skills \
   --target ~/.gemini/config/skills
 ```
 
-- 出力は JSON 形式。終了コードは一致が `0`、差分ありが `1`、入力不備が `2`。
+- `check-skill-inventory` の出力は JSON 形式。終了コードは一致が `0`、差分ありが `1`、入力不備が `2`。Linux では `--external` を指定せずに照合する。
 - 実環境へ未配布ならその旨を報告する。合成データでの検証成功を、実環境との一致として扱わない。
