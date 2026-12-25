@@ -2,6 +2,10 @@
 
 Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 
+## ブラウザ操作
+
+`chrome-agent` が設定されている環境では、ブラウザ操作に `chrome-agent` を優先する。普段使いの Chrome（`chrome-devtools`）にはユーザーが明示したときだけ接続し、認証や接続に失敗しても自動で切り替えない。
+
 ## スキル
 
 - runtimeの一覧とproject docsにある名前・description・pathを使う。明示指定または用途が明確に合う場合だけ、そのturnで適用する。

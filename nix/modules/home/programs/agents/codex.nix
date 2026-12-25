@@ -4,6 +4,7 @@
   lib,
   dotfilesDir,
   profile ? { },
+  profileName,
   ...
 }:
 let
@@ -54,6 +55,19 @@ let
       builtins.readFile ../../../../../codex/rules/safety.rules
     )
   );
+
+  chromeDevtools = connection: {
+    command = "${pkgs.nodejs}/bin/npx";
+    args = [
+      "-y"
+      "chrome-devtools-mcp@latest"
+      connection
+      "--categoryExperimentalWebmcp"
+      "--no-usage-statistics"
+    ];
+    # npm's child processes must not pick a project's older Node from PATH.
+    env.PATH = "${lib.makeBinPath [ pkgs.nodejs ]}:/usr/bin:/bin:/usr/sbin:/sbin";
+  };
 
   settings = {
     model = "gpt-6-astra";
@@ -111,17 +125,11 @@ let
 
     notice.fast_default_opt_out = false;
 
-    mcp_servers.chrome-devtools = {
-      command = "${pkgs.nodejs}/bin/npx";
-      args = [
-        "-y"
-        "chrome-devtools-mcp@latest"
-        "--autoConnect"
-        "--categoryExperimentalWebmcp"
-        "--no-usage-statistics"
-      ];
-      # npm's child processes must not pick a project's older Node from PATH.
-      env.PATH = "${lib.makeBinPath [ pkgs.nodejs ]}:/usr/bin:/bin:/usr/sbin:/sbin";
+    mcp_servers = {
+      chrome-devtools = chromeDevtools "--autoConnect";
+    }
+    // lib.optionalAttrs (profileName == "work") {
+      chrome-agent = chromeDevtools "--userDataDir=${config.home.homeDirectory}/.local/share/agent-browser/default";
     };
 
     plugins."github@openai-curated" = {
@@ -205,6 +213,27 @@ in
       cp --no-preserve=mode,ownership ${tomlFormat.generate "codex-config" settings} "${codexHomeDir}/config.toml"
       chmod 600 "${codexHomeDir}/config.toml"
     '';
+
+    # Orca owns each account's config.toml. Only sync the dedicated browser.
+    activation.installOrcaChromeAgent =
+      let
+        server = settings.mcp_servers.chrome-agent;
+        command = lib.escapeShellArgs ([ server.command ] ++ server.args);
+      in
+      lib.mkIf (settings.mcp_servers ? chrome-agent) (
+        lib.hm.dag.entryAfter [ "writeCodexConfig" ] ''
+          for codexHome in "$HOME/Library/Application Support/Orca/codex-accounts/"*/home; do
+            [ -d "$codexHome" ] || continue
+            if CODEX_HOME="$codexHome" ${codexBin} mcp get chrome-agent --json 2>/dev/null \
+              | ${pkgs.jq}/bin/jq -e --argjson server ${lib.escapeShellArg (builtins.toJSON server)} \
+                '.transport | {command, args, env} == $server' >/dev/null; then
+              continue
+            fi
+            CODEX_HOME="$codexHome" ${codexBin} mcp add chrome-agent \
+              --env ${lib.escapeShellArg "PATH=${server.env.PATH}"} -- ${command}
+          done
+        ''
+      );
 
     # orca's per-account Codex homes are created outside home-manager, so copy
     # the rules there too. ~/.codex gets the same copy for consistency.
