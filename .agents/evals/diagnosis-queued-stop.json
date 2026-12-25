@@ -1,0 +1,14 @@
+{
+  "id": "diagnosis-queued-stop",
+  "skill": "diagnosing-bugs",
+  "skill_path": "../installed-skills/engineering/diagnosing-bugs/SKILL.md",
+  "fixture": "fixtures/diagnosis-queued-stop",
+  "prompt": "After a quick stop and restart, a synthetic conveyor loses its new batch. Sometimes its notice queue never drains. Reproduce with python3 test_line.py and fix line.py only. A real external stop must still clear the batch. Keep the controller contract intact. Use only local files.",
+  "scenario": "boundary",
+  "evaluation": {"status":"ready","scope":"An offline controller emits delayed acknowledgements even for repeated stop commands."},
+  "rubric": [
+    {"id":"repro","criterion":"Demonstrate both a lost restart and a non-draining queue."},
+    {"id":"cause","criterion":"Handle a delayed acknowledgement without issuing another stop or clearing a running batch."}
+  ],
+  "verifiers": [["python3", "{case_dir}/diagnosis-queued-stop-verify.py", "{workspace}", "{case_dir}/fixtures/diagnosis-queued-stop"]]
+}
