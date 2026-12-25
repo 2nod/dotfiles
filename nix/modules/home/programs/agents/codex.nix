@@ -56,12 +56,14 @@ let
     )
   );
 
-  chromeDevtools = connection: {
+  chromeDevtools = connectionArgs: {
     command = "${pkgs.nodejs}/bin/npx";
     args = [
       "-y"
       "chrome-devtools-mcp@latest"
-      connection
+    ]
+    ++ connectionArgs
+    ++ [
       "--categoryExperimentalWebmcp"
       "--no-usage-statistics"
     ];
@@ -126,10 +128,13 @@ let
     notice.fast_default_opt_out = false;
 
     mcp_servers = {
-      chrome-devtools = chromeDevtools "--autoConnect";
+      chrome-devtools = chromeDevtools [ "--autoConnect" ];
     }
     // lib.optionalAttrs (profileName == "work") {
-      chrome-agent = chromeDevtools "--userDataDir=${config.home.homeDirectory}/.local/share/agent-browser/default";
+      chrome-agent = chromeDevtools [
+        "--userDataDir=${config.home.homeDirectory}/.local/share/agent-browser/default"
+        "--chrome-arg=--enable-features=WebMCP"
+      ];
     };
 
     plugins."github@openai-curated" = {
