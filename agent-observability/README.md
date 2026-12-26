@@ -48,6 +48,7 @@
 | 調べたいこと | 参照先 |
 | --- | --- |
 | 収集元の限定、ログの読み方、レビューの保存、画面 | [日常運用](docs/usage.md) |
+| 個人の指示変更を同じ依頼で比較する | [作業方針の評価](docs/policy-evaluation.md) |
 | 比較計画、隔離環境、実行、採点、採否判断 | [比較評価](docs/evaluation.md) |
 | 再開・重複排除・根拠・レビュー競合の実装契約 | [収集設計](../docs/design/agent-usage-ingestion.md) |
 | 2026-09-12時点の実験記録 | [過去のチェックポイント](docs/skill-validation-checkpoint.md) |
