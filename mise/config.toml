@@ -1,5 +1,5 @@
 [tools]
-node = "18"
+node = "26"
 
 [settings]
 # リポジトリの .node-version / .nvmrc を読み、そのバージョンの node を使う。
