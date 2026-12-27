@@ -56,7 +56,7 @@ Leader は Space。基本キーは [config/keymaps.lua](nvim/lua/config/keymaps.
 
 プラグインは [config/pack.lua](nvim/lua/config/pack.lua) の Lazy で管理します。未導入分は起動時に取得し、更新・削除は `:Lazy sync` / `:Lazy update` / `:Lazy clean` で行います。
 
-JS/TS の型・補完にはプロジェクトの `node_modules/.bin/tsgo` を優先し、なければ Nix の TypeScript 7 (`tsc --lsp --stdio`) を使います。lint は oxlint、format は oxfmt、Dockerfile は efm と hadolint が担当します。[after/lsp/](nvim/after/lsp) が実行ファイルやルートを選び、[editors/neovim.nix](nix/modules/home/programs/editors/neovim.nix) が共通の CLI を用意します。Nix 側を変更したら switch 後に Neovim を再起動してください。
+Neovim の JS/TS の型・補完には、プロジェクトにかかわらず [Nix で指定した TypeScript 7](nix/modules/home/programs/editors/neovim.nix)（`tsc --lsp --stdio`）を使います。プロジェクトのビルド設定は変更しません。lint は oxlint、format は oxfmt、Dockerfile は efm と hadolint が担当します。Nix 側を変更したら switch 後に Neovim を再起動してください。
 
 ## herdr と hunk
 
