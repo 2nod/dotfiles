@@ -32,7 +32,8 @@ in
     pkgs.unstable.oxfmt
     pkgs.unstable.oxlint
     pkgs.vimPlugins.telescope-fzf-native-nvim
-    pkgs.typescript-go
+    # TypeScript 7 は tsc を提供する。既存の LSP 名を保ち、他の tsc を隠さない。
+    (pkgs.linkFarm "tsgo" { "bin/tsgo" = "${pkgs.typescript}/bin/tsc"; })
   ];
 
   xdg.configFile."nvim/init.lua".enable = lib.mkForce false;
