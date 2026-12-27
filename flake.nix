@@ -19,6 +19,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
+    # cursor-agent 削除済みの最新 llm-agents から pi のみ追従する独立 input
+    llm-agents-pi.url = "github:numtide/llm-agents.nix";
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -57,7 +59,10 @@
         # (llm-agents.nix#4320); the flake packages are prebuilt
         # against their nixpkgs and served from cache.numtide.com.
         (final: _prev: {
-          llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system};
+          llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system} // {
+            # cursor-agent 削除を回避するため、pi のみ独立 input で上書きする。
+            pi = inputs.llm-agents-pi.packages.${final.stdenv.hostPlatform.system}.pi;
+          };
         })
         (import ./nix/overlays/roots.nix)
         (import ./nix/overlays/git-worktreeinclude.nix)
