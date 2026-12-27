@@ -15,9 +15,9 @@ in
   # dotfiles 作業ツリーへ張る（rebuild なしで live 編集可・書込可）。
   # - system-append.md: pi 用の global 行動規範（fish の pi ラッパで --append-system-prompt に渡す）
   # - model-router.json: pi-model-router 拡張の設定（拡張は読むだけ。状態は session 側に持つ）
-  # settings.json の "packages" 追記だけは `pi install` が書く live 管理。
-  # pstack は下の Nix 配布、それ以外の package は pi/packages.txt で復元する。
-  # 新マシンでの復元: xargs -I{} pi install {} < pi/packages.txt
+  # settings.json は書き込み可能なままにする。pstack は下の Nix 配布。
+  # 対話式 nix run .#switch の最後に pi/restore.py が pi/packages.txt の不足分を
+  # 一括確認して pi install し、Omarchy との検索ツール重複を回避する。
   home.file = {
     ".pi/agent/AGENTS.md" = {
       source = config.lib.file.mkOutOfStoreSymlink "${piDotfilesDir}/AGENTS.md";

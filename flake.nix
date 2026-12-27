@@ -494,6 +494,8 @@
                     sudo -H nix run --accept-flake-config nix-darwin -- switch --flake .#"$PROFILE"
                     ;;
                 esac
+                # Pi の設定はユーザー権限で復元する。非対話時に外部パッケージは導入しない。
+                ${pkgs.python3}/bin/python3 ${./pi}/restore.py
               ''
             );
           };
