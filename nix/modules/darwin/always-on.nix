@@ -339,10 +339,14 @@ in
         '';
       })
       (lib.mkIf autoSwitch.enable {
+        # nix-darwin は plist 差分時に当該 daemon を unload するため、依存更新で
+        # store パスが変わるたびに自身を停止させないよう固定の /etc 経由で起動する。
+        environment.etc."dotfiles-auto-switch".source = autoSwitchScript;
+
         # switch 中の再帰起動を避けるため RunAtLoad = false とし、StartInterval のみで定期実行する。
         launchd.daemons.dotfiles-auto-switch = {
           serviceConfig = {
-            ProgramArguments = [ "${autoSwitchScript}" ];
+            ProgramArguments = [ "/etc/dotfiles-auto-switch" ];
             StartInterval = autoSwitch.intervalSeconds;
             RunAtLoad = false;
             ProcessType = "Background";
