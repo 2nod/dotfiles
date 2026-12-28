@@ -30,10 +30,38 @@ let
     end
   '') fishPlugins;
 
+  darwinProfileTerminfoDir = "${config.home.profileDirectory}/share/terminfo";
+  darwinDefaultTerminfoDirs = "${darwinProfileTerminfoDir}:$TERMINFO_DIRS\${TERMINFO_DIRS:+:}/usr/share/terminfo";
+
+  renderSessionVar =
+    name: value:
+    if
+      pkgs.stdenv.hostPlatform.isDarwin && name == "TERMINFO_DIRS" && value == darwinDefaultTerminfoDirs
+    then
+      ''
+        begin
+          set -l __terminfo_dirs "${darwinProfileTerminfoDir}"
+          set -l __dir
+          if set -q TERMINFO_DIRS[1]
+            for __dir in (string split -n : -- $TERMINFO_DIRS)
+              if not contains -- "$__dir" $__terminfo_dirs /usr/share/terminfo
+                set -a __terminfo_dirs "$__dir"
+              end
+            end
+          end
+          if not contains -- /usr/share/terminfo $__terminfo_dirs
+            set -a __terminfo_dirs /usr/share/terminfo
+          end
+          set -gx TERMINFO_DIRS (string join : -- $__terminfo_dirs)
+        end
+      ''
+    else
+      ''
+        set -gx ${name} "${value}"
+      '';
+
   sessionVarsFish = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (name: value: ''
-      set -gx ${name} "${value}"
-    '') config.home.sessionVariables
+    lib.mapAttrsToList renderSessionVar config.home.sessionVariables
   );
 in
 {
