@@ -124,7 +124,7 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
 - 取得した PAT は `github_pat_` プレフィックスを検証し、ユーザー専用の一時ディレクトリ（Linux は `$XDG_RUNTIME_DIR/dotfiles-gh-auth` の tmpfs、macOS は `$TMPDIR/dotfiles-gh-auth-<uid>`、権限 `0700` / ファイル `0600`）へ 1 時間キャッシュします。取得失敗時は keyring へフォールバックせず fail-closed で終了します。
 - Omarchy は `op://Agents/GitHub/token` を使用。`~/.local/share/hermes-op/hermes-op.cred` は `systemd-creds --user`（名前 `hermes-op`）でこの端末用に暗号化した既存の資格情報。親は 0700、ファイルは 0600。復号失敗時は旧ファイルを自動使用しません。
 - Mac は専用ヘルパーでログインキーチェーンの `dotfiles.agents.github`（アカウント `Agents`）を参照します。初回のみ、本人のログインキーチェーンが解除された状態で、信頼済みの登録処理から同じヘルパーの `install` へ標準入力で改行なしの SA を渡します。上書きは行いません。SA はコマンド引数や平文ファイルに残さないこと。
-- Mac の取得処理は Nix で固定した `op` で `op://Agents/GitHub/token` のみを読み、別ホストや旧ファイルへ自動で切り替えません。キーチェーンがロックされている場合やバイナリ更新でアクセスできない場合は停止します。切替前に SSH・定期処理それぞれでキャッシュを使わず確認してください。
+- Mac の取得処理は本人の GUI ログインが必要です。SSH からも一時 LaunchAgent を同じユーザーの GUI 内で起動し、専用ソケットで GitHub PAT のみ受け取ります。Nix で固定した `op` で `op://Agents/GitHub/token` のみを読み、別ホストや旧ファイルへ自動で切り替えません。キーチェーンがロックされている場合やバイナリ更新でアクセスできない場合は停止します。切替前に SSH・定期処理それぞれでキャッシュを使わず確認してください。
 
 ### 初回セットアップ手順（ユーザー実施）
 

@@ -230,16 +230,62 @@ let
         return raw
 
 
+    def login_keychain_token() -> str:
+        # SSH and GUI sessions have separate keychain lock states. Only run
+        # the fixed GitHub reader in the current console user's GUI domain.
+        import ctypes
+        import hmac
+        import plistlib
+        import pwd
+        import secrets
+        import socket
+
+        uid = os.getuid()
+        if not uid or os.stat('/dev/console').st_uid != uid:
+            raise RuntimeError('login Keychain: console user unavailable')
+        domain = f'gui/{uid}'
+        label = 'local.agents.github.' + secrets.token_hex(8)
+        ctl = '/bin/launchctl'
+        base = Path(pwd.getpwuid(uid).pw_dir) / '.cache'
+        child = (
+            'import os,socket,sys; s=socket.socket(socket.AF_UNIX); '
+            's.connect(sys.argv[1]); s.sendall(os.environ.pop("CHECK").encode()); '
+            'os.dup2(s.fileno(),1); os.execve(sys.argv[2],[sys.argv[2],"github"],{})'
+        )
+        with tempfile.TemporaryDirectory(dir=base, prefix='gh-') as d, socket.socket(socket.AF_UNIX) as listener:
+            path = d + '/s'
+            listener.bind(path)
+            listener.listen(1)
+            listener.settimeout(10)
+            nonce = secrets.token_hex(24)
+            job = dict(Label=label, RunAtLoad=True, EnvironmentVariables={'CHECK': nonce},
+                       ProgramArguments=['/usr/bin/python3', '-I', '-c', child, path, KEYCHAIN],
+                       StandardOutPath='/dev/null', StandardErrorPath='/dev/null')
+            p = Path(d) / 'job.plist'
+            p.write_bytes(plistlib.dumps(job))
+            subprocess.run([ctl, 'bootstrap', domain, str(p)], env={}, capture_output=True, check=True, timeout=10)
+            try:
+                with listener.accept()[0] as conn:
+                    conn.settimeout(28)
+                    u, g = ctypes.c_uint(), ctypes.c_uint()
+                    if (ctypes.CDLL(None).getpeereid(conn.fileno(), ctypes.byref(u), ctypes.byref(g))
+                            or u.value != uid
+                            or not hmac.compare_digest(conn.recv(48, socket.MSG_WAITALL), nonce.encode())):
+                        raise RuntimeError('login Keychain: unexpected peer')
+                    data = conn.recv(8192, socket.MSG_WAITALL)
+                    if not data or len(data) >= 8192:
+                        raise RuntimeError('login Keychain: GitHub credential unavailable')
+                    return validate_github_token(data.decode('ascii'))
+            finally:
+                subprocess.run([ctl, 'bootout', domain + '/' + label], env={}, capture_output=True, check=True, timeout=10)
+
+
     def fetch_from_onepassword(secret_ref: str) -> str:
         if KEYCHAIN and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE"):
             if secret_ref != "op://Agents/GitHub/token" or os.environ.get("DOTFILES_GH_AUTH_OP_BIN"):
                 raise RuntimeError("login Keychain: unexpected authentication override")
             try:
-                result = subprocess.run(
-                    [KEYCHAIN, "github"], stdin=subprocess.DEVNULL, env={},
-                    capture_output=True, check=True, timeout=35,
-                )
-                return validate_github_token(result.stdout.decode("ascii"))
+                return login_keychain_token()
             except (OSError, subprocess.SubprocessError, UnicodeError):
                 raise RuntimeError("login Keychain: GitHub credential unavailable") from None
         use_encrypted = ENCRYPTED_SA and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE")
