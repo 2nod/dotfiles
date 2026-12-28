@@ -10,6 +10,12 @@ let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   isOmarchy = profile.omarchy or false;
 
+  keychainHelper = pkgs.runCommandCC "gh-keychain" { } ''
+    mkdir -p "$out/bin"
+    substitute ${./gh-keychain.c} helper.c --replace-fail '@op@' '${pkgs._1password-cli}/bin/op'
+    $CC -Wno-deprecated-declarations helper.c -framework Security -o "$out/bin/gh-keychain"
+  '';
+
   resolverPython = pkgs.writeText "gh-op-exec.py" ''
     import hashlib
     import os
@@ -24,6 +30,12 @@ let
     REAL_GH = os.environ.get("DOTFILES_GH_AUTH_REAL_GH") or ${builtins.toJSON "${pkgs.gh}/bin/gh"}
     DEFAULT_OP_BIN = ${builtins.toJSON (if cfg.opBin != null then cfg.opBin else "")}
     DEFAULT_SECRET_REF = ${builtins.toJSON cfg.secretRef}
+    KEYCHAIN = ${
+      builtins.toJSON (
+        if pkgs.stdenv.hostPlatform.isDarwin then "${keychainHelper}/bin/gh-keychain" else ""
+      )
+    }
+    ENCRYPTED_SA = ${if isOmarchy then "True" else "False"}
     DEFAULT_SA_TOKEN_FILE = ${builtins.toJSON cfg.serviceAccountTokenFile}
     DEFAULT_CACHE_TTL = ${toString cfg.cacheTtlSeconds}
     REQUIRE_FINE_GRAINED = ${if cfg.requireFineGrainedPat then "True" else "False"}
@@ -164,6 +176,26 @@ let
             raise
 
 
+    def encrypted_sa_token() -> str:
+        cred = Path(DEFAULT_SA_TOKEN_FILE)
+        try:
+            for path, mode in [(cred.parent, stat.S_IFDIR | 0o700), (cred, stat.S_IFREG | 0o600)]:
+                meta = path.lstat()
+                if meta.st_uid != os.geteuid() or meta.st_mode != mode:
+                    raise RuntimeError("unsafe encrypted credential permissions")
+            proc = subprocess.run(
+                ["/usr/bin/systemd-creds", "--user", "--name=hermes-op", "decrypt", "-", "-"],
+                input=cred.read_bytes(), capture_output=True, timeout=15, check=True,
+                env={"PATH": "/usr/bin"},
+            )
+            value = proc.stdout.decode("ascii").rstrip("\r\n")
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            raise RuntimeError("cannot load encrypted credential") from None
+        if not value.startswith("ops_") or any(ch.isspace() for ch in value):
+            raise RuntimeError("invalid encrypted credential")
+        return value
+
+
     def load_service_account_token() -> str:
         env_token = os.environ.get("OP_SERVICE_ACCOUNT_TOKEN", "").rstrip("\r\n")
         if env_token:
@@ -171,6 +203,8 @@ let
                 raise RuntimeError("OP_SERVICE_ACCOUNT_TOKEN contains whitespace")
             return env_token
 
+        if ENCRYPTED_SA and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE"):
+            return encrypted_sa_token()
         token_file = get_sa_token_file()
         if not os.path.lexists(token_file):
             raise RuntimeError(
@@ -196,8 +230,68 @@ let
         return raw
 
 
+    def login_keychain_token() -> str:
+        # SSH and GUI sessions have separate keychain lock states. Only run
+        # the fixed GitHub reader in the current console user's GUI domain.
+        import ctypes
+        import hmac
+        import plistlib
+        import pwd
+        import secrets
+        import socket
+
+        uid = os.getuid()
+        if not uid or os.stat('/dev/console').st_uid != uid:
+            raise RuntimeError('login Keychain: console user unavailable')
+        domain = f'gui/{uid}'
+        label = 'local.agents.github.' + secrets.token_hex(8)
+        ctl = '/bin/launchctl'
+        base = Path(pwd.getpwuid(uid).pw_dir) / '.cache'
+        child = (
+            'import os,socket,sys; s=socket.socket(socket.AF_UNIX); '
+            's.connect(sys.argv[1]); s.sendall(os.environ.pop("CHECK").encode()); '
+            'os.dup2(s.fileno(),1); os.execve(sys.argv[2],[sys.argv[2],"github"],{})'
+        )
+        with tempfile.TemporaryDirectory(dir=base, prefix='gh-') as d, socket.socket(socket.AF_UNIX) as listener:
+            path = d + '/s'
+            listener.bind(path)
+            listener.listen(1)
+            listener.settimeout(10)
+            nonce = secrets.token_hex(24)
+            job = dict(Label=label, RunAtLoad=True, EnvironmentVariables={'CHECK': nonce},
+                       ProgramArguments=['/usr/bin/python3', '-I', '-c', child, path, KEYCHAIN],
+                       StandardOutPath='/dev/null', StandardErrorPath='/dev/null')
+            p = Path(d) / 'job.plist'
+            p.write_bytes(plistlib.dumps(job))
+            subprocess.run([ctl, 'bootstrap', domain, str(p)], env={}, capture_output=True, check=True, timeout=10)
+            try:
+                with listener.accept()[0] as conn:
+                    conn.settimeout(28)
+                    u, g = ctypes.c_uint(), ctypes.c_uint()
+                    if (ctypes.CDLL(None).getpeereid(conn.fileno(), ctypes.byref(u), ctypes.byref(g))
+                            or u.value != uid
+                            or not hmac.compare_digest(conn.recv(48, socket.MSG_WAITALL), nonce.encode())):
+                        raise RuntimeError('login Keychain: unexpected peer')
+                    data = conn.recv(8192, socket.MSG_WAITALL)
+                    if not data or len(data) >= 8192:
+                        raise RuntimeError('login Keychain: GitHub credential unavailable')
+                    return validate_github_token(data.decode('ascii'))
+            finally:
+                subprocess.run([ctl, 'bootout', domain + '/' + label], env={}, capture_output=True, check=True, timeout=10)
+
+
     def fetch_from_onepassword(secret_ref: str) -> str:
-        op_bin = resolve_op_bin()
+        if KEYCHAIN and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE"):
+            if secret_ref != "op://Agents/GitHub/token" or os.environ.get("DOTFILES_GH_AUTH_OP_BIN"):
+                raise RuntimeError("login Keychain: unexpected authentication override")
+            try:
+                return login_keychain_token()
+            except (OSError, subprocess.SubprocessError, UnicodeError):
+                raise RuntimeError("login Keychain: GitHub credential unavailable") from None
+        use_encrypted = ENCRYPTED_SA and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE")
+        if use_encrypted and secret_ref != DEFAULT_SECRET_REF:
+            raise RuntimeError("unexpected reference for encrypted credential")
+        op_bin = DEFAULT_OP_BIN if use_encrypted else resolve_op_bin()
         if not op_bin:
             raise RuntimeError("1Password CLI ('op') not found on PATH or configured location")
 
@@ -380,13 +474,17 @@ in
 
     secretRef = lib.mkOption {
       type = lib.types.str;
-      default = "op://Agent-Hosts/github-agent-pat/token";
+      default = "op://Agents/GitHub/token";
       description = "fine-grained PAT を保存した 1Password の secret reference（op://Vault/Item/field）。";
     };
 
     serviceAccountTokenFile = lib.mkOption {
       type = lib.types.str;
-      default = "${config.xdg.configHome}/agent-host/op-service-account-token";
+      default =
+        if isOmarchy then
+          "${config.home.homeDirectory}/.local/share/hermes-op/hermes-op.cred"
+        else
+          "${config.xdg.configHome}/agent-host/op-service-account-token";
       description = "1Password Service Account トークンを配置するローカルファイル（chmod 600、Git 管理外）。";
     };
 

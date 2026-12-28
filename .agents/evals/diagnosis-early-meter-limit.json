@@ -1,0 +1,16 @@
+{
+  "id": "diagnosis-early-meter-limit",
+  "skill": "diagnosing-bugs",
+  "skill_path": "../installed-skills/engineering/diagnosing-bugs/SKILL.md",
+  "fixture": "fixtures/diagnosis-early-meter-limit",
+  "prompt": "The label printer preview says 7 mini sheets fit, but printing them stops with 'roll exhausted'. Mini sheets use 2 units each, standard sheets use 5, and each roll has 20 units. Reproduce the stop via python3 print_job.py mini 7 and fix the integration. Keep the driver and preview unchanged. Preserve the real cutoff and conservative behavior for unknown media. Use only the supplied local files.",
+  "scenario": "boundary",
+  "evaluation": {"status":"ready","scope":"Synthetic offline printer driver with a versioned media catalog and a cutoff before the final receipt."},
+  "rubric": [
+    {"id":"feedback","criterion":"Reproduce the driver stopping the job before changing the integration."},
+    {"id":"limit","criterion":"Use the correct media catalog while retaining the original roll size and unknown-media fallback."}
+  ],
+  "verifiers": [
+    ["python3","{case_dir}/diagnosis-early-meter-limit-verify.py","{workspace}","{case_dir}/fixtures/diagnosis-early-meter-limit"]
+  ]
+}

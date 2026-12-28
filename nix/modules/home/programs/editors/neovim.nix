@@ -23,6 +23,9 @@ in
       "--set"
       "TELESCOPE_FZF_NATIVE"
       "${pkgs.vimPlugins.telescope-fzf-native-nvim}"
+      "--set"
+      "NVIM_TYPESCRIPT_TSC"
+      "${pkgs.typescript}/bin/tsc"
     ];
   };
 
@@ -32,7 +35,7 @@ in
     pkgs.unstable.oxfmt
     pkgs.unstable.oxlint
     pkgs.vimPlugins.telescope-fzf-native-nvim
-    pkgs.typescript-go
+    pkgs.typescript
   ];
 
   xdg.configFile."nvim/init.lua".enable = lib.mkForce false;

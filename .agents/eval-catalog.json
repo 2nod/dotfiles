@@ -278,33 +278,6 @@
       "source": "installed",
       "evaluation_scope": "usage-only"
     },
-    "html": {
-      "purpose": "内容をブラウザで読める視覚的な説明にする",
-      "evidence": "意味の保存と情報階層と狭い画面での可読性",
-      "script_candidate": "共有CSS適用、HTMLとリンクと表示検査",
-      "decision": "unassessed",
-      "decision_reason": "共有台帳は評価設計を管理する。利用・改善の判断と実測根拠は各環境のround/decision.jsonに記録する。",
-      "required_scenarios": [
-        "typical",
-        "boundary",
-        "negative"
-      ],
-      "script_review": {
-        "status": "proposed",
-        "input_output": "抽出前に入力、出力、失敗時の扱いを定義する",
-        "verification": "未修正fixtureと期待する最小修正で検証し、品質維持後に時間と使用量を比較する"
-      },
-      "path": "installed-skills/writing/html/SKILL.md",
-      "source": "installed",
-      "evaluation_scope": "usage-only",
-      "human_review_required": true,
-      "human_review_focus": [
-        "共通構成・表記への一貫性",
-        "必要な情報の見つけやすさ",
-        "読みやすさ・視覚的な理解",
-        "不要な重複・空欄・装飾"
-      ]
-    },
     "show-me": {
       "purpose": "現在の疑問を解く最小限の視覚説明を作る",
       "evidence": "図から疑問への答えが読み取れ不要な周辺情報を増やさない",
@@ -331,9 +304,9 @@
         "不要な重複・空欄・装飾"
       ]
     },
-    "computer-use": {
-      "purpose": "プログラム操作で届かない可視ウィンドウをOrcaのGUI操作で扱う",
-      "evidence": "版に対応するguideを読み、対象ウィンドウと操作後の状態を確認する",
+    "orca-computer-use": {
+      "purpose": "CLIやAPIでは操作できないローカルアプリのウィンドウをOrcaで操作する",
+      "evidence": "使用中のOrcaに対応するガイドを読み、対象ウィンドウと操作後の状態を確認する",
       "decision": "unassessed",
       "decision_reason": "目的のみ登録。実行評価は未実施。",
       "required_scenarios": [
@@ -345,7 +318,7 @@
         "status": "out-of-scope",
         "reason": "upstreamの本文を保持し、利用可否だけを評価する。"
       },
-      "path": "installed-skills/agent-management/computer-use/SKILL.md",
+      "path": "installed-skills/agent-management/orca-computer-use/SKILL.md",
       "source": "installed",
       "evaluation_scope": "usage-only",
       "script_candidate": "対象外。版に対応するOrca CLIのguideを使う。"

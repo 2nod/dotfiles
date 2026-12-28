@@ -1,13 +1,6 @@
 ---@type vim.lsp.Config
 return {
-	cmd = function(dispatchers, config)
-		local cmd = "tsgo"
-		local local_cmd = (config or {}).root_dir and config.root_dir .. "/node_modules/.bin/tsgo"
-		if local_cmd and vim.fn.executable(local_cmd) == 1 then
-			cmd = local_cmd
-		end
-		return vim.lsp.rpc.start({ cmd, "--lsp", "--stdio" }, dispatchers)
-	end,
+	cmd = { assert(vim.env.NVIM_TYPESCRIPT_TSC, "NVIM_TYPESCRIPT_TSC is not set"), "--lsp", "--stdio" },
 	-- tsgo can register watchers for bundled:/// virtual paths, which Neovim's
 	-- glob parser rejects. Disable watched-file dynamic registration for tsgo.
 	capabilities = {

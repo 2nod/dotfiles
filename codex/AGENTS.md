@@ -2,6 +2,10 @@
 
 Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 
+## ブラウザ操作
+
+`chrome-agent` が設定されている環境では、ブラウザ操作に `chrome-agent` を優先する。普段使いの Chrome（`chrome-devtools`）にはユーザーが明示したときだけ接続し、認証や接続に失敗しても自動で切り替えない。
+
 ## スキル
 
 - runtimeの一覧とproject docsにある名前・description・pathを使う。明示指定または用途が明確に合う場合だけ、そのturnで適用する。
@@ -36,7 +40,10 @@ HTMLまたはSite形式の実装・比較実験レポートは、ユーザーが
 - 必要な検証を行い、結果と未検証事項をチャットで簡潔に伝える。再確認に必要なログを残す。
 - 明示依頼で作るレポートと画像は製品リポジトリ外へ保存し、stage・commit・push・PRへ含めない。最終回答に保存先を示す。
 
-## Git の push・PR 作成
+## Git のブランチ作成・push・PR 作成
+
+- ブランチ作成前にブランチ名、PR 作成前にタイトルの規約を確認する。リポジトリの `CONTRIBUTING.md`（`docs/` 配下も含む）、PR 作成ガイド、テンプレートなどの明文化された規約を優先する。
+- 規約がない項目は、直近のマージ済み PR の慣例に合わせる。慣例もなければ、ブランチ名は `<type>/<開発者名>/<変更内容>`、PR タイトルは `<type>: <概要>` とする。
 
 push・PR 作成はユーザーが明示依頼または承認した範囲で行う。PR 作成の依頼は必要な commit・push の承認を含む。force push・remote branch 削除には、対象と操作への別途明示承認が必要。
 

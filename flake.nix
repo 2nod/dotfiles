@@ -10,15 +10,17 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
-    nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-25.11";
+    nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager = {
-      url = "github:nix-community/home-manager/release-25.11";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
+    # cursor-agent 削除済みの最新 llm-agents から pi のみ追従する独立 input
+    llm-agents-pi.url = "github:numtide/llm-agents.nix";
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -57,7 +59,10 @@
         # (llm-agents.nix#4320); the flake packages are prebuilt
         # against their nixpkgs and served from cache.numtide.com.
         (final: _prev: {
-          llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system};
+          llm-agents = llm-agents.packages.${final.stdenv.hostPlatform.system} // {
+            # cursor-agent 削除を回避するため、pi のみ独立 input で上書きする。
+            pi = inputs.llm-agents-pi.packages.${final.stdenv.hostPlatform.system}.pi;
+          };
         })
         (import ./nix/overlays/roots.nix)
         (import ./nix/overlays/git-worktreeinclude.nix)
@@ -99,7 +104,6 @@
             # Preserve the upstream copies of these installed skill scripts.
             shfmt.excludes = [
               ".agents/installed-skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh"
-              ".agents/installed-skills/writing/html/render-pdf.sh"
             ];
             fish-indent = {
               command = "${pkgs.fish}/bin/fish_indent";
@@ -551,6 +555,21 @@
             chmod -R u+w repo
             cd repo
             ${pkgs.python3}/bin/python3 .agents/bin/check-skill-triggers
+            ${lib.optionalString (system == "aarch64-darwin") ''
+              # Simulate Orca adding its own copies between two Nix activations.
+              export HOME="$TMPDIR/home"
+              syncSkills() {
+                ${darwinConfigs.personal.config.home-manager.users.tsuno.home.activation.agent-skills.data}
+              }
+              syncSkills
+              for name in orca-cli orca-computer-use orchestration; do
+                test ! -e "$HOME/.agents/skills/$name"
+                cp -R ".agents/installed-skills/agent-management/$name" "$HOME/.agents/skills/"
+              done
+              syncSkills
+              ${pkgs.python3}/bin/python3 .agents/bin/check-skill-inventory \
+                --source .agents/installed-skills --target "$HOME/.agents/skills"
+            ''}
             touch "$out"
           '';
         }

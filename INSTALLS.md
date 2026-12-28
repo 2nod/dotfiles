@@ -120,9 +120,11 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
 常駐機プロファイルでは [programs/dev/gh.nix](nix/modules/home/programs/dev/gh.nix) の `dotfiles.githubAuth.onePassword.enable = true` により、会社 org に届く OAuth（`gho_*`）ではなく、1Password に保存した個人レポ限定の fine-grained PAT（`github_pat_*`）を `GH_TOKEN` として `gh` 実行時のみ注入します。`git` の HTTPS 認証も [programs/dev/git/default.nix](nix/modules/home/programs/dev/git/default.nix) からこのラッパー経由の `gh auth git-credential` に固定されます（`personal` / `work` プロファイルには影響しません）。
 
 - 1Password CLI (`op`) は `agent-host-darwin` では Homebrew Cask `1password-cli`、非 Omarchy Linux では Home Manager（`pkgs._1password-cli`）から導入されます。Omarchy 常駐機（`profile.omarchy = true`）では Nix 優先 `PATH` 競合を防ぐため `home.packages` には含めず、`nix run .#switch -- <profile>` の Home Manager 成功後に `/usr/local/bin/op`（`root:onepassword-cli`, GID `31002`, `2755`・実体一致）および `/usr/share/polkit-1/actions/com.1password.1Password.policy`（`root:root`, `0644`、`unlock` / `authorizeCLI` のみ `auth_self`・実行ユーザー単一指定）を一般権限で確認し、差分がある場合のみ対話端末から固定 Nix ストア上の適用スクリプトを `sudo` 実行します（一致時は `sudo` を呼ばず、手動 `switch` の非対話時のみ保留を案内し、定期 `auto-switch` は通知・案内せず無権限のまま権限変更を保留します）。
-- 無人取得には 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
+- 無人取得には共通の 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
 - 取得した PAT は `github_pat_` プレフィックスを検証し、ユーザー専用の一時ディレクトリ（Linux は `$XDG_RUNTIME_DIR/dotfiles-gh-auth` の tmpfs、macOS は `$TMPDIR/dotfiles-gh-auth-<uid>`、権限 `0700` / ファイル `0600`）へ 1 時間キャッシュします。取得失敗時は keyring へフォールバックせず fail-closed で終了します。
-- 既定の 1Password 参照先は `op://Agent-Hosts/github-agent-pat/token`、Service Account トークン配置先は `~/.config/agent-host/op-service-account-token`（`chmod 600`、Git 管理外）です。
+- Omarchy は `op://Agents/GitHub/token` を使用。`~/.local/share/hermes-op/hermes-op.cred` は `systemd-creds --user`（名前 `hermes-op`）でこの端末用に暗号化した既存の資格情報。親は 0700、ファイルは 0600。復号失敗時は旧ファイルを自動使用しません。
+- Mac は専用ヘルパーでログインキーチェーンの `dotfiles.agents.github`（アカウント `Agents`）を参照します。初回のみ、本人のログインキーチェーンが解除された状態で、信頼済みの登録処理から同じヘルパーの `install` へ標準入力で改行なしの SA を渡します。上書きは行いません。SA はコマンド引数や平文ファイルに残さないこと。
+- Mac の取得処理は本人の GUI ログインが必要です。SSH からも一時 LaunchAgent を同じユーザーの GUI 内で起動し、専用ソケットで GitHub PAT のみ受け取ります。Nix で固定した `op` で `op://Agents/GitHub/token` のみを読み、別ホストや旧ファイルへ自動で切り替えません。キーチェーンがロックされている場合やバイナリ更新でアクセスできない場合は停止します。切替前に SSH・定期処理それぞれでキャッシュを使わず確認してください。
 
 ### 初回セットアップ手順（ユーザー実施）
 
@@ -132,17 +134,10 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
    - **Expiration**: 期限付き（例: 90 日）
    - **Repository access**: `Only select repositories` → 常駐機で扱う個人レポのみ選択（例: `2nod/dotfiles` 等）
    - **Permissions**: 必要な最小権限のみ（例: Repository の `Contents: Read and write`、`Pull requests: Read and write`、`Issues: Read and write`、`Metadata: Read-only`、`Workflows` は不要なら付与しない）
-2. **1Password に専用 Vault・Item・Service Account を作成**
-   - 常駐機専用の Vault（例: `Agent-Hosts`）を作成（Personal / Work Vault とは分離）
-   - `Agent-Hosts` Vault 内に Item 名 `github-agent-pat`（カテゴリ: API Credential 等）を作成し、フィールド `token` に発行した `github_pat_...` を保存（参照先: `op://Agent-Hosts/github-agent-pat/token`）
-   - 1Password Developer → Service Accounts で Service Account を作成し、**`Agent-Hosts` Vault のみ Read-only** 権限を付与して `ops_...` トークンを控える
-3. **両常駐機に Service Account トークンを配置（Git 管理外）**
-   ```sh
-   install -d -m 700 ~/.config/agent-host
-   umask 077
-   printf '%s\n' '<OP_SERVICE_ACCOUNT_TOKEN>' > ~/.config/agent-host/op-service-account-token
-   chmod 600 ~/.config/agent-host/op-service-account-token
-   ```
+2. **1Password の参照先を確認（既存のものは再発行しない）**
+   - `Agents` 保管庫の `GitHub` 項目に `token` を保存し、既存の読み取り専用 SA を使用する。
+3. **Omarchy で暗号化済み資格情報を準備**
+   - 上記のファイルをこの端末で用意し、先に Omarchy 側で認証を確認。Mac へ SA をコピーしない。
 4. **dotfiles を反映し、旧 OAuth 認証を破棄**
    - PR マージ後、`nix run .#switch -- agent-host-darwin` / `nix run .#switch -- agent-host-omarchy`（または 5 分ごとの自動 switch を待つ）
    - 両機で既存の OAuth（`gho_*`）を keyring から削除する（`gh auth logout` はラッパーをバイパスしてそのまま実行可能）:
@@ -180,8 +175,8 @@ gh repo view "2nod/<UNSELECTED_PRIVATE_REPO>"             # 失敗（404）
 各常駐機へのファイル配布や `switch` は不要で、1Password の 1 箇所を差し替えるだけです。
 
 1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens で対象 PAT を **Regenerate token**（同じレポ・権限を引き継いで期限延長）または新規発行する。
-2. 1Password の `Agent-Hosts` Vault → `github-agent-pat` 項目の **`token` フィールド**（`op://Agent-Hosts/github-agent-pat/token`）を新しい `github_pat_...` に更新する。
-3. 各常駐機はキャッシュ TTL（1 時間）以内に自動追従する。即時反映したい場合は各機で次を実行する:
+2. 1Password の `Agents` Vault → `GitHub` 項目の **`token` フィールド**（`op://Agents/GitHub/token`）を新しい `github_pat_...` に更新する。
+3. 両機に個別キャッシュがあるため、更新時は Omarchy → Mac の順に再取得する。即時反映したい場合は各機で次を実行する:
    ```sh
    gh-auth-refresh
    ```
@@ -191,21 +186,9 @@ gh repo view "2nod/<UNSELECTED_PRIVATE_REPO>"             # 失敗（404）
 
 #### 2. 1Password Service Account トークンの更新・常駐機増設
 
-Service Account トークン（`ops_...`）を漏洩対応等でローテーションする場合は次の手順で差し替えます（新規常駐機を増設するだけなら手順 2〜3 のみで `Personal` Vault に控えた既存トークンを配置）。
-
-1. 新しい Service Account を `Agent-Hosts` Vault のみ Read-only 権限で作成し、表示された `ops_...` トークンを `Personal` Vault に控える（`Agent-Hosts` Vault には入れない）:
-   ```sh
-   op service-account create "agent-hosts-github-v2" --vault "Agent-Hosts:read_items"
-   ```
-2. 各常駐機（`darwin-01`・`omarchy-01`）のトークンファイルをシェル履歴に残らない形で差し替える:
-   ```sh
-   install -d -m 700 ~/.config/agent-host
-   umask 077
-   read -rs OP_SA_TOKEN && printf '%s\n' "$OP_SA_TOKEN" > ~/.config/agent-host/op-service-account-token && unset OP_SA_TOKEN
-   chmod 600 ~/.config/agent-host/op-service-account-token
-   ```
-3. 各機で `gh-auth-refresh` を実行して取得成功を確認する。
-4. 1Password.com → Developer → Service Accounts から旧 Service Account を削除（Revoke）する。
+1. 増設だけなら既存の SA を再発行しない。ローテーション時のみ `Agents` を読み取れる新しい SA を用意する。
+2. Omarchy の暗号化ファイルを同一ユーザー・同一名で更新する。秘密値をコマンドライン・ログ・リポジトリに残さない。
+3. 両機で `gh-auth-refresh`、`gh api user` と Git HTTPS の読み取りを確認し、他の利用先も検証してから旧 SA を失効させる。
 
 #### 3. 補助コマンド
 
