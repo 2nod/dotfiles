@@ -122,7 +122,8 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
 - 1Password CLI (`op`) は `agent-host-darwin` では Homebrew Cask `1password-cli`、非 Omarchy Linux では Home Manager（`pkgs._1password-cli`）から導入されます。Omarchy 常駐機（`profile.omarchy = true`）では Nix 優先 `PATH` 競合を防ぐため `home.packages` には含めず、`nix run .#switch -- <profile>` の Home Manager 成功後に `/usr/local/bin/op`（`root:onepassword-cli`, GID `31002`, `2755`・実体一致）を一般権限で確認し、差分がある場合のみ対話端末から固定 Nix ストア上の適用スクリプトを `sudo` 実行します（一致時は `sudo` を呼ばず、手動 `switch` の非対話時のみ保留を案内し、定期 `auto-switch` は通知・案内せず無権限のまま権限変更を保留します）。
 - 無人取得には 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
 - 取得した PAT は `github_pat_` プレフィックスを検証し、ユーザー専用の一時ディレクトリ（Linux は `$XDG_RUNTIME_DIR/dotfiles-gh-auth` の tmpfs、macOS は `$TMPDIR/dotfiles-gh-auth-<uid>`、権限 `0700` / ファイル `0600`）へ 1 時間キャッシュします。取得失敗時は keyring へフォールバックせず fail-closed で終了します。
-- 既定の 1Password 参照先は `op://Agent-Hosts/github-agent-pat/token`、Service Account トークン配置先は `~/.config/agent-host/op-service-account-token`（`chmod 600`、Git 管理外）です。
+- Omarchy は `op://Agents/GitHub/token` を使用。`~/.local/share/hermes-op/hermes-op.cred` は `systemd-creds --user`（名前 `hermes-op`）でこの端末用に暗号化した既存の資格情報。親は 0700、ファイルは 0600。復号失敗時は旧ファイルを自動使用しません。
+- macOS の 1Password 参照先は `op://Agent-Hosts/github-agent-pat/token`、Service Account トークン配置先は `~/.config/agent-host/op-service-account-token`（`chmod 600`、Git 管理外）です。
 
 ### 初回セットアップ手順（ユーザー実施）
 
@@ -132,11 +133,12 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
    - **Expiration**: 期限付き（例: 90 日）
    - **Repository access**: `Only select repositories` → 常駐機で扱う個人レポのみ選択（例: `2nod/dotfiles` 等）
    - **Permissions**: 必要な最小権限のみ（例: Repository の `Contents: Read and write`、`Pull requests: Read and write`、`Issues: Read and write`、`Metadata: Read-only`、`Workflows` は不要なら付与しない）
-2. **1Password に専用 Vault・Item・Service Account を作成**
+2. **1Password の参照先を確認（既存のものは再発行しない）**
+   - Omarchy は既存の読み取り専用 SA と `Agents` の `GitHub` 項目を利用。上記の暗号化ファイルを準備して手順4へ。以下は macOS のみ。
    - 常駐機専用の Vault（例: `Agent-Hosts`）を作成（Personal / Work Vault とは分離）
    - `Agent-Hosts` Vault 内に Item 名 `github-agent-pat`（カテゴリ: API Credential 等）を作成し、フィールド `token` に発行した `github_pat_...` を保存（参照先: `op://Agent-Hosts/github-agent-pat/token`）
    - 1Password Developer → Service Accounts で Service Account を作成し、**`Agent-Hosts` Vault のみ Read-only** 権限を付与して `ops_...` トークンを控える
-3. **両常駐機に Service Account トークンを配置（Git 管理外）**
+3. **macOS に Service Account トークンを配置（Git 管理外）**
    ```sh
    install -d -m 700 ~/.config/agent-host
    umask 077

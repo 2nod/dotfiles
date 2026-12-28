@@ -24,6 +24,7 @@ let
     REAL_GH = os.environ.get("DOTFILES_GH_AUTH_REAL_GH") or ${builtins.toJSON "${pkgs.gh}/bin/gh"}
     DEFAULT_OP_BIN = ${builtins.toJSON (if cfg.opBin != null then cfg.opBin else "")}
     DEFAULT_SECRET_REF = ${builtins.toJSON cfg.secretRef}
+    ENCRYPTED_SA = ${if isOmarchy then "True" else "False"}
     DEFAULT_SA_TOKEN_FILE = ${builtins.toJSON cfg.serviceAccountTokenFile}
     DEFAULT_CACHE_TTL = ${toString cfg.cacheTtlSeconds}
     REQUIRE_FINE_GRAINED = ${if cfg.requireFineGrainedPat then "True" else "False"}
@@ -164,6 +165,26 @@ let
             raise
 
 
+    def encrypted_sa_token() -> str:
+        cred = Path(DEFAULT_SA_TOKEN_FILE)
+        try:
+            for path, mode in [(cred.parent, stat.S_IFDIR | 0o700), (cred, stat.S_IFREG | 0o600)]:
+                meta = path.lstat()
+                if meta.st_uid != os.geteuid() or meta.st_mode != mode:
+                    raise RuntimeError("unsafe encrypted credential permissions")
+            proc = subprocess.run(
+                ["/usr/bin/systemd-creds", "--user", "--name=hermes-op", "decrypt", "-", "-"],
+                input=cred.read_bytes(), capture_output=True, timeout=15, check=True,
+                env={"PATH": "/usr/bin"},
+            )
+            value = proc.stdout.decode("ascii").rstrip("\r\n")
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            raise RuntimeError("cannot load encrypted credential") from None
+        if not value.startswith("ops_") or any(ch.isspace() for ch in value):
+            raise RuntimeError("invalid encrypted credential")
+        return value
+
+
     def load_service_account_token() -> str:
         env_token = os.environ.get("OP_SERVICE_ACCOUNT_TOKEN", "").rstrip("\r\n")
         if env_token:
@@ -171,6 +192,8 @@ let
                 raise RuntimeError("OP_SERVICE_ACCOUNT_TOKEN contains whitespace")
             return env_token
 
+        if ENCRYPTED_SA and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE"):
+            return encrypted_sa_token()
         token_file = get_sa_token_file()
         if not os.path.lexists(token_file):
             raise RuntimeError(
@@ -197,7 +220,10 @@ let
 
 
     def fetch_from_onepassword(secret_ref: str) -> str:
-        op_bin = resolve_op_bin()
+        use_encrypted = ENCRYPTED_SA and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE")
+        if use_encrypted and secret_ref != DEFAULT_SECRET_REF:
+            raise RuntimeError("unexpected reference for encrypted credential")
+        op_bin = DEFAULT_OP_BIN if use_encrypted else resolve_op_bin()
         if not op_bin:
             raise RuntimeError("1Password CLI ('op') not found on PATH or configured location")
 
@@ -380,13 +406,17 @@ in
 
     secretRef = lib.mkOption {
       type = lib.types.str;
-      default = "op://Agent-Hosts/github-agent-pat/token";
+      default = if isOmarchy then "op://Agents/GitHub/token" else "op://Agent-Hosts/github-agent-pat/token";
       description = "fine-grained PAT を保存した 1Password の secret reference（op://Vault/Item/field）。";
     };
 
     serviceAccountTokenFile = lib.mkOption {
       type = lib.types.str;
-      default = "${config.xdg.configHome}/agent-host/op-service-account-token";
+      default =
+        if isOmarchy then
+          "${config.home.homeDirectory}/.local/share/hermes-op/hermes-op.cred"
+        else
+          "${config.xdg.configHome}/agent-host/op-service-account-token";
       description = "1Password Service Account トークンを配置するローカルファイル（chmod 600、Git 管理外）。";
     };
 
