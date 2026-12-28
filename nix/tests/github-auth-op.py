@@ -264,7 +264,7 @@ def main() -> None:
         assert len(op_calls()) == 1
         assert len(list(cache_dir.glob("token-*.cache"))) == 2
 
-        if sys.platform == "linux":
+        if sys.platform in ("linux", "darwin"):
             reset_op()
             env = base_env(DOTFILES_GH_AUTH_REFRESH="1")
             del env["DOTFILES_GH_AUTH_SECRET_REF"]
@@ -275,7 +275,7 @@ def main() -> None:
             del env["DOTFILES_GH_AUTH_SA_TOKEN_FILE"]
             res = run_exec(script, ["--gh", "api", "user"], env)
             assert res.returncode == 1 and op_calls() == []
-            assert "encrypted credential" in res.stderr
+            assert ("encrypted credential" if sys.platform == "linux" else "SSH broker") in res.stderr
 
     print(
         "PASS: fail-closed, chmod-600, fetch-cache, ttl-expiry, refresh, "
