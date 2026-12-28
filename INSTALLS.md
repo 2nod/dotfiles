@@ -120,10 +120,11 @@ AirPlay レシーバーは手動で管理します。常駐機で受信しない
 常駐機プロファイルでは [programs/dev/gh.nix](nix/modules/home/programs/dev/gh.nix) の `dotfiles.githubAuth.onePassword.enable = true` により、会社 org に届く OAuth（`gho_*`）ではなく、1Password に保存した個人レポ限定の fine-grained PAT（`github_pat_*`）を `GH_TOKEN` として `gh` 実行時のみ注入します。`git` の HTTPS 認証も [programs/dev/git/default.nix](nix/modules/home/programs/dev/git/default.nix) からこのラッパー経由の `gh auth git-credential` に固定されます（`personal` / `work` プロファイルには影響しません）。
 
 - 1Password CLI (`op`) は `agent-host-darwin` では Homebrew Cask `1password-cli`、非 Omarchy Linux では Home Manager（`pkgs._1password-cli`）から導入されます。Omarchy 常駐機（`profile.omarchy = true`）では Nix 優先 `PATH` 競合を防ぐため `home.packages` には含めず、`nix run .#switch -- <profile>` の Home Manager 成功後に `/usr/local/bin/op`（`root:onepassword-cli`, GID `31002`, `2755`・実体一致）を一般権限で確認し、差分がある場合のみ対話端末から固定 Nix ストア上の適用スクリプトを `sudo` 実行します（一致時は `sudo` を呼ばず、手動 `switch` の非対話時のみ保留を案内し、定期 `auto-switch` は通知・案内せず無権限のまま権限変更を保留します）。
-- 無人取得には Omarchy の 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
+- 無人取得には共通の 1Password Service Account を使います。デスクトップアプリのロックや SSH 経由の生体認証プロンプトに依存しません。
 - 取得した PAT は `github_pat_` プレフィックスを検証し、ユーザー専用の一時ディレクトリ（Linux は `$XDG_RUNTIME_DIR/dotfiles-gh-auth` の tmpfs、macOS は `$TMPDIR/dotfiles-gh-auth-<uid>`、権限 `0700` / ファイル `0600`）へ 1 時間キャッシュします。取得失敗時は keyring へフォールバックせず fail-closed で終了します。
 - Omarchy は `op://Agents/GitHub/token` を使用。`~/.local/share/hermes-op/hermes-op.cred` は `systemd-creds --user`（名前 `hermes-op`）でこの端末用に暗号化した既存の資格情報。親は 0700、ファイルは 0600。復号失敗時は旧ファイルを自動使用しません。
-- Mac は既存の SSH ホスト `omarchy-01` 経由で同じラッパーから GitHub PAT だけを取得。SA トークンの配布は不要です。キャッシュ失効時に Omarchy へ到達できない場合は停止します。SSH ホスト鍵は事前に別経路で検証し、対話不要の `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes omarchy-01 true` を確認してください。認証情報を直接ターミナルに出力しないこと。
+- Mac は専用ヘルパーでログインキーチェーンの `dotfiles.agents.github`（アカウント `Agents`）を参照します。初回のみ、本人のログインキーチェーンが解除された状態で、信頼済みの登録処理から同じヘルパーの `install` へ標準入力で改行なしの SA を渡します。上書きは行いません。SA はコマンド引数や平文ファイルに残さないこと。
+- Mac の取得処理は Nix で固定した `op` で `op://Agents/GitHub/token` のみを読み、別ホストや旧ファイルへ自動で切り替えません。キーチェーンがロックされている場合やバイナリ更新でアクセスできない場合は停止します。切替前に SSH・定期処理それぞれでキャッシュを使わず確認してください。
 
 ### 初回セットアップ手順（ユーザー実施）
 

@@ -275,7 +275,7 @@ def main() -> None:
             del env["DOTFILES_GH_AUTH_SA_TOKEN_FILE"]
             res = run_exec(script, ["--gh", "api", "user"], env)
             assert res.returncode == 1 and op_calls() == []
-            assert ("encrypted credential" if sys.platform == "linux" else "SSH broker") in res.stderr
+            assert ("encrypted credential" if sys.platform == "linux" else "login Keychain") in res.stderr
 
     print(
         "PASS: fail-closed, chmod-600, fetch-cache, ttl-expiry, refresh, "

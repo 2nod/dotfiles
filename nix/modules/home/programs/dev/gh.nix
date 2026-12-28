@@ -10,6 +10,12 @@ let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   isOmarchy = profile.omarchy or false;
 
+  keychainHelper = pkgs.runCommandCC "gh-keychain" { } ''
+    mkdir -p "$out/bin"
+    substitute ${./gh-keychain.c} helper.c --replace-fail '@op@' '${pkgs._1password-cli}/bin/op'
+    $CC -Wno-deprecated-declarations helper.c -framework Security -o "$out/bin/gh-keychain"
+  '';
+
   resolverPython = pkgs.writeText "gh-op-exec.py" ''
     import hashlib
     import os
@@ -24,7 +30,11 @@ let
     REAL_GH = os.environ.get("DOTFILES_GH_AUTH_REAL_GH") or ${builtins.toJSON "${pkgs.gh}/bin/gh"}
     DEFAULT_OP_BIN = ${builtins.toJSON (if cfg.opBin != null then cfg.opBin else "")}
     DEFAULT_SECRET_REF = ${builtins.toJSON cfg.secretRef}
-    SSH_BROKER = ${if pkgs.stdenv.hostPlatform.isDarwin then "True" else "False"}
+    KEYCHAIN = ${
+      builtins.toJSON (
+        if pkgs.stdenv.hostPlatform.isDarwin then "${keychainHelper}/bin/gh-keychain" else ""
+      )
+    }
     ENCRYPTED_SA = ${if isOmarchy then "True" else "False"}
     DEFAULT_SA_TOKEN_FILE = ${builtins.toJSON cfg.serviceAccountTokenFile}
     DEFAULT_CACHE_TTL = ${toString cfg.cacheTtlSeconds}
@@ -221,25 +231,17 @@ let
 
 
     def fetch_from_onepassword(secret_ref: str) -> str:
-        if SSH_BROKER and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE"):
-            if secret_ref != DEFAULT_SECRET_REF or os.environ.get("DOTFILES_GH_AUTH_OP_BIN"):
-                raise RuntimeError("SSH broker: unexpected authentication override")
-            # 共通 SA は Omarchy でのみ復号。Mac には GitHub PAT のみ返す。
-            command = "env -u GH_TOKEN -u GITHUB_TOKEN "
-            if os.environ.get("DOTFILES_GH_AUTH_REFRESH") == "1":
-                command += "DOTFILES_GH_AUTH_REFRESH=1 "
-            command += "~/.nix-profile/bin/gh auth token --hostname github.com"
+        if KEYCHAIN and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE"):
+            if secret_ref != "op://Agents/GitHub/token" or os.environ.get("DOTFILES_GH_AUTH_OP_BIN"):
+                raise RuntimeError("login Keychain: unexpected authentication override")
             try:
                 result = subprocess.run(
-                    ["/usr/bin/ssh", "-T", "-oBatchMode=yes", "-oConnectTimeout=7",
-                     "-oStrictHostKeyChecking=yes", "-oUpdateHostKeys=no",
-                     "-oClearAllForwardings=yes", "-oForwardAgent=no",
-                     "omarchy-01", command],
-                    stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=35,
+                    [KEYCHAIN, "github"], stdin=subprocess.DEVNULL, env={},
+                    capture_output=True, check=True, timeout=35,
                 )
                 return validate_github_token(result.stdout.decode("ascii"))
             except (OSError, subprocess.SubprocessError, UnicodeError):
-                raise RuntimeError("SSH broker: GitHub credential unavailable") from None
+                raise RuntimeError("login Keychain: GitHub credential unavailable") from None
         use_encrypted = ENCRYPTED_SA and not os.environ.get("DOTFILES_GH_AUTH_SA_TOKEN_FILE")
         if use_encrypted and secret_ref != DEFAULT_SECRET_REF:
             raise RuntimeError("unexpected reference for encrypted credential")
