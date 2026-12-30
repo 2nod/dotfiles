@@ -35,7 +35,7 @@ in
   # だけ非ゼロで終わって再試行ループに入る。効かない上に悪い時だけ悪さをする。
   # colima の KeepAlive は `colima start --foreground` を直接監視するので有効。
   launchd.user.agents = {
-    colima = {
+    colima = lib.mkIf (profileColima.autoStart or true) {
       serviceConfig = {
         EnvironmentVariables = {
           COLIMA_HOME = "/Users/${user}/.config/colima";

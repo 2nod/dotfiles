@@ -102,7 +102,9 @@ in
   };
 
   # 常駐エージェント機（2号機以降は agent-hosts.nix へ追加してここに 1 行足す）
-  "agent-host-darwin" = mkDarwinAgentHost "darwin-01";
+  "agent-host-darwin" = mkDarwinAgentHost "darwin-01" // {
+    colima.autoStart = false;
+  };
   "agent-host-omarchy" = mkOmarchyAgentHost "omarchy-01" // {
     # この端末では 1Password が EGL 初期化に失敗する。
     onePasswordDisableGpu = true;

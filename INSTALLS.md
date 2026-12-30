@@ -58,7 +58,9 @@ Homebrew の自己更新アプリはアプリ側に更新を任せ、通常の f
 
 ローカル端末の `sudo` は [darwin/system.nix](nix/modules/darwin/system.nix) で Touch ID（`sudo_local` + `reattach`）を有効化しています。SSH でログインした後の `sudo` には macOS のパスワードを使います。
 
-Colima の起動は launchd が管理します。プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
+Colima は既定でログイン時に launchd が起動します。`agent-host-darwin` は `colima.autoStart = false` のため、Docker・Compose や Docker を使う隔離テストの前に `colima start` を実行します。`docker` コマンドだけでは起動しません。利用中の処理がないことを確認してから `colima stop` で終了します。
+
+プロファイルで `vmType = "vz"` かつ `rosetta = true` を指定すると、未導入の Rosetta 2 を activation で導入します。VM の CPU・メモリ設定は [dev/colima.nix](nix/modules/home/programs/dev/colima.nix) から反映します。
 
 ## 専用常駐機の OS 設定（`agent-host-omarchy`）
 
