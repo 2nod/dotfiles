@@ -17,7 +17,7 @@ PROFILES = ['personal', 'work', 'agent-host-darwin']
 EXPECT = {'Linux': ['omarchy', 'isolation', 'python'],
           'Darwin': PROFILES + ['system', 'formatting', 'skill-triggers', 'isolation',
                                 'pstack-personal', 'pstack-work', 'auto-switch', 'ssh', 'python']}
-CI_HASH = '50bb9a4fb66d00af422ce6bc073d5b851439567a845535bde8450137424550cb'
+CI_HASH = 'eb816536fc349070c88b5afae87ce4196862a9b0658bbe131e55b0730c570867'
 
 
 def sha(data):

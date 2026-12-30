@@ -1,8 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   # Automated flake.lock PRs are opened with the default GITHUB_TOKEN, which
   # does not trigger CI, so allow running it by hand on that branch.
@@ -17,6 +15,15 @@ permissions:
 
 jobs:
   checks:
+    # Skipped does not mean verified. Record pair.py evidence before merging.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.id != github.event.repository.id ||
+      github.event.pull_request.user.login != github.repository_owner ||
+      github.actor != github.repository_owner ||
+      github.base_ref != 'main' ||
+      !(startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'fix/') ||
+        startsWith(github.head_ref, 'docs/') || startsWith(github.head_ref, 'chore/'))
     # macOS runner because the flake's checks are defined for
     # aarch64-darwin / x86_64-darwin only (see supportedSystems in flake.nix).
     # macos-latest is Apple Silicon, i.e. aarch64-darwin.

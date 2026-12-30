@@ -1,6 +1,6 @@
 # nix-darwin dotfiles
 
-[![CI](https://github.com/2nod/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/2nod/dotfiles/actions/workflows/ci.yml)
+[GitHub Actions（補助検査）](https://github.com/2nod/dotfiles/actions/workflows/ci.yml)
 
 macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home Manager、GUI アプリを主に Homebrew で管理します。[flake.nix](flake.nix) が `personal` / `work` / `agent-host-darwin` の構成を組み立てます。
 
@@ -28,7 +28,7 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 | 実環境へ反映する | `nix run .#switch -- <profile>` |
 | 依存の固定バージョンを更新する | `nix run .#update` |
 | 整形する | `nix fmt` |
-| CI と同じチェックを行う | `nix flake check` |
+| flake のチェックを行う | `nix flake check` |
 | システムのビルド予定を確認する | `nix build .#darwinConfigurations.<profile>.system --dry-run` |
 
 `build` / `switch` は引数がなければ `NIX_DARWIN_PROFILE` を使います。ローカル設定は [.envrc.local.example](.envrc.local.example) を参考に `.envrc.local` へ置き、`direnv allow` で読み込みます。秘密情報は追跡ファイルへ書きません。
@@ -64,5 +64,17 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 | SlimBlade Pro のジェスチャー設定と使い方 | [scripts/slimblade/README.md](scripts/slimblade/README.md) |
 | 共有スキルの管理 | [.agents/README.md](.agents/README.md) |
 | エージェント利用ログ | [agent-observability/README.md](agent-observability/README.md) |
+
+## マージ前の検査
+
+本人が同じリポジトリから main に出す `feat/`・`fix/`・`docs/`・`chore/` の PR は、本人による作成・更新時に GitHub の macOS ジョブを省略します。**Skipped は合格ではありません。** Linux から[両機での検査](docs/superpowers/specs/2026-12-30-local-ci-design.md)を手動で実行します。
+
+```sh
+python3 -I nix/tests/pair.py REVIEWED_BASE REVIEWED_HEAD
+```
+
+自分が内容と出所を確認した変更のみ対象です。最新の main と PR 先端の完全 SHA を指定し、両機の合格、対象 SHA、ツリー、スキップ内容を PR に記録します。マージ直前に版を再確認し、更新時は再検査します。片側不通・不足・失敗なら保留し、必要なら Actions で対象ブランチを手動検証します。GitHub はローカル合格を強制しません。
+
+外部 PR、別のマージ先、その他のブランチは従来の GitHub 側の検査を維持します。外部 PR は実機に渡しません。main への push 後の再検査はありません。定期の依存更新とその PR の手動検査は従来どおりです。
 
 チェックの定義は `flake.nix`、CI の実行条件は [.github/workflows/ci.yml](.github/workflows/ci.yml) にあります。依存更新は [update-flake-lock.yml](.github/workflows/update-flake-lock.yml) でも実行します。
