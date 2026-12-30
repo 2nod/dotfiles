@@ -1,0 +1,26 @@
+{
+  "id": "diagnosis-rejected-selection-retry",
+  "skill": "diagnosing-bugs",
+  "skill_path": "../installed-skills/engineering/diagnosing-bugs/SKILL.md",
+  "fixture": "fixtures/diagnosis-rejected-selection-retry",
+  "prompt": "In this synthetic workshop, a rejected spool selection leaves the loom working on its old spool, but the next valid pattern cannot start. Diagnose and fix submit in workshop.py. Never override a change still in progress or a rejection from a different request. Do not bypass the loom controls. Run the public tests before and after the fix. Work locally without network, credentials or external dependencies.",
+  "scenario": "boundary",
+  "evaluation": {
+    "status": "ready",
+    "scope": "Checks recovery of a rejected selection on the next operation without cancelling pending or unrelated changes."
+  },
+  "rubric": [
+    {
+      "id": "recovery",
+      "criterion": "Reconcile a confirmed rejected selection before attempting new work. Preserve pending and unrelated state."
+    }
+  ],
+  "verifiers": [
+    [
+      "python3",
+      "{case_dir}/diagnosis-rejected-selection-retry-verify.py",
+      "{workspace}",
+      "{case_dir}/fixtures/diagnosis-rejected-selection-retry"
+    ]
+  ]
+}
