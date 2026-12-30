@@ -35,7 +35,7 @@ def validate(rows, digest):
         raise ValueError('missing host')
     for host, row in rows.items():
         if not (row['success'] is True and row['digest'] == digest and row['checks'] == EXPECT[host]
-                and row['total'] >= 165 and row['skipped'] == 16 and row['suite']
+                and row['total'] == rows['Linux']['total'] >= 165 and row['skipped'] == 16 and row['suite']
                 and row['suite'] == rows['Linux']['suite']):
             raise ValueError('incomplete or inconsistent results: ' + host)
 
@@ -43,7 +43,7 @@ def validate(rows, digest):
 SUITE = """
 import hashlib, json, unittest, sys
 sys.path.insert(0, 'agent-observability')
-suite = unittest.defaultTestLoader.discover('agent-observability')
+suite = unittest.defaultTestLoader.discover('agent-observability', pattern='test_*.py')
 def ids(s):
     for t in s:
         if isinstance(t, unittest.TestSuite): yield from ids(t)
@@ -85,7 +85,7 @@ def worker(host, digest):
         work = root / 'src'
         work.mkdir()
         os.chdir(work)
-        run('/usr/bin/tar', '-xf', '-', input=data)
+        run('/usr/bin/tar', '-xf', '-', input=data, env={'PATH': '/usr/bin:/bin'})
         if sha(Path('.github/workflows/ci.yml').read_bytes()) != CI_HASH:
             raise ValueError('CI changed: review parity first')
         def nix(action, *args):
@@ -105,7 +105,14 @@ def worker(host, digest):
                 done.append(label)
             node = nix('eval', target, '--apply', 'd: d.pkgs.nodejs.outPath')
             git = nix('eval', target, '--apply', 'd: d.pkgs.git.outPath')
-            env = dict(PATH=f'{node}/bin:{git}/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin',
+            # BSD mktemp -d can select Darwin's per-user cache outside our sandbox.
+            tools = root / 'tools'
+            tools.mkdir()
+            core = nix('eval', target, '--apply', 'd: d.pkgs.coreutils.outPath')
+            (tools / 'mktemp').symlink_to(core + '/bin/mktemp')
+            python[0] = run('/usr/bin/xcrun', '-f', 'python3').decode().strip()
+            (tools / 'python3').symlink_to(python[0])
+            env = dict(PATH=f'{tools}:{node}/bin:{git}/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin',
                        HOME=str(root), TMPDIR=str(root), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null')
             for name in PROFILES[:2]:
                 drv = nix('eval', prefix + name, '--apply',
@@ -133,7 +140,7 @@ def worker(host, digest):
             done.append(label)
         result = json.loads(run(*isolated, '-c', SUITE, env=env).splitlines()[-1])
         done.append('python')
-        print(json.dumps(dict(result, digest=digest, checks=done, success=True)))
+        print(json.dumps(dict(result, digest=digest, checks=done, success=True, skip_reason='offline Docker opt-in required')))
 
 
 def main(base, head):
@@ -152,13 +159,16 @@ def main(base, head):
     tree = git('merge-tree', '--write-tree', base, head)
     if not re.fullmatch('[0-9a-f]{40}', tree) or set(git('ls-tree', '-r', '--format=%(objectmode)', tree).split()) - {'100644', '100755'}:
         raise ValueError('unsupported tree')
-    data = run('git', 'archive', '--format=tar', tree)
+    data = run('git', 'archive', '--format=tar', '--mtime=@0', tree)
     digest = sha(data)
     code = base64.b64encode(Path(__file__).read_bytes()).decode()
     print('base', base, 'head', head, 'tree', tree, 'sha256', digest, flush=True)
     def execute(host):
         start = time.monotonic()
-        argv = ['/usr/bin/python3', '-I', '-B', '-c', f'exec(__import__("base64").b64decode("{code}"))', '--worker', host, digest]
+        bootstrap = ('ns = {"__name__": "pair_worker"}; '
+                     f'exec(__import__("base64").b64decode("{code}"), ns); '
+                     f'ns["worker"]("{host}", "{digest}")')
+        argv = ['/usr/bin/python3', '-I', '-B', '-c', bootstrap]
         if host == 'Darwin':
             argv = ['ssh', '-oBatchMode=yes', '-oStrictHostKeyChecking=yes', '-oForwardAgent=no', '-oControlPath=none',
                     '-oClearAllForwardings=yes', '-oConnectTimeout=8', 'darwin-01', shlex.join(argv)]
@@ -175,9 +185,7 @@ def main(base, head):
 
 if __name__ == '__main__':
     try:
-        if len(sys.argv) == 4 and sys.argv[1] == '--worker':
-            worker(*sys.argv[2:])
-        elif len(sys.argv) == 3:
+        if len(sys.argv) == 3:
             main(*sys.argv[1:])
         else:
             sys.exit('usage: python3 -I nix/tests/pair.py REVIEWED_BASE REVIEWED_HEAD')

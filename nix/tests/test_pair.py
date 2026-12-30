@@ -23,7 +23,7 @@ class PairTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.validate({'Linux': rows['Linux']}, 'd')
         for key, value in [('checks', []), ('digest', 'other'), ('success', False),
-                           ('total', 0), ('skipped', 18), ('suite', 'other')]:
+                           ('total', 0), ('total', 166), ('skipped', 18), ('suite', 'other')]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 p.validate(dict(rows, Darwin=dict(rows['Darwin'], **{key: value})), 'd')
 
