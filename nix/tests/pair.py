@@ -26,7 +26,7 @@ def sha(data):
 
 def check_refs(base, head, main, current, branch):
     if not (all(re.fullmatch('[0-9a-f]{40}', s) for s in (base, head))
-            and (base, head) == (main, current) and branch.startswith(('feat/', 'fix/', 'docs/', 'chore/'))):
+            and (base, head) == (main, current) and branch.lower().startswith(('feat/', 'fix/', 'docs/', 'chore/'))):
         raise ValueError('reviewed local branch and exact base/head required')
 
 

@@ -13,6 +13,7 @@ class PairTest(unittest.TestCase):
         spec.loader.exec_module(p)
         a, b = 'a' * 40, 'b' * 40
         p.check_refs(a, b, a, b, 'feat/example')
+        p.check_refs(a, b, a, b, 'Fix/example')
         for refs in [(a, b, b, b, 'feat/example'), (a, b, a, a, 'feat/example'),
                      (a, b, a, b, 'refs/pull/1/head'), ('HEAD', b, 'HEAD', b, 'fix/x')]:
             with self.assertRaises(ValueError):

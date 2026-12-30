@@ -67,7 +67,17 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 
 ## マージ前の検査
 
-本人が同じリポジトリから main に出す `feat/`・`fix/`・`docs/`・`chore/` の PR は、本人による作成・更新時に GitHub の macOS ジョブを省略します。**Skipped は合格ではありません。** Linux から[両機での検査](docs/superpowers/specs/2026-12-30-local-ci-design.md)を手動で実行します。
+本人が同じリポジトリから main に出す `feat/`・`fix/`・`docs/`・`chore/` の PR は、本人による作成・更新時に GitHub の macOS ジョブを省略します。**Skipped は合格ではありません。** 担当者または担当 AI が、変更範囲に応じてマージ前に検査します。自動起動はしません。
+
+| 変更 | 最低限の検査 |
+| --- | --- |
+| 文書のみ | 差分確認と `git diff --check` |
+| スクリプト | 構文と関連テスト |
+| OS 固有の設定 | 対象プロファイルの Nix 評価 |
+| 共通設定 | Linux・Mac 両方の Nix 評価 |
+| CI、依存固定、自動反映、認証、影響範囲が不明な変更 | [両機での一括検査](docs/superpowers/specs/2026-12-30-local-ci-design.md)と変更固有の確認 |
+
+該当する検査を組み合わせ、対象 SHA・実行内容・結果・省略理由を PR に残します。一括検査は Linux から次のように実行します。
 
 ```sh
 python3 -I nix/tests/pair.py REVIEWED_BASE REVIEWED_HEAD
