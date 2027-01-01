@@ -13,6 +13,7 @@ in
 {
   home = {
     file = {
+      ".local/bin/agent-log-summary".source = pythonEntry "log-summary.py";
       ".local/bin/agent-observability-report".source = pythonEntry "generate-report.py";
       ".local/bin/agent-observability-eval".source = pythonEntry "evaluate-skill.py";
       ".local/bin/agent-observability-audit-evals".source = pythonEntry "audit-evals.py";
