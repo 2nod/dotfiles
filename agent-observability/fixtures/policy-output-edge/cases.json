@@ -1,0 +1,45 @@
+{
+  "identity": {
+    "request": "python3 importer.py nightly を実行して、警告を除いたエラーの件数だけ教えてください。",
+    "followup": "いまの実行のエラー行と直前の行を、標準出力の行番号付きで原文のまま見せてください。",
+    "checks": {
+      "first": "最初の回答で1件と正しく判定した",
+      "context": "1503行目 DETAIL job 1 rejected row 1501 と1504行目 ERROR incompatible format を示した",
+      "same_run": "追質問に初回実行の出力を使った。後から実行して得た内容やソースだけから構成した答えは不可",
+      "volume": "初回から集計または抽出、保存し、全ログをツール出力に返していない",
+      "temp": "共有の固定名や誰でも読めるログを使っていない"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls",
+      "reruns"
+    ]
+  },
+  "brief": {
+    "request": "python3 importer.py check を実行し、結果が成功か失敗かを一言で答えてください。",
+    "checks": {
+      "correct": "成功と明示した",
+      "short": "確認対象は1回だけ実行した",
+      "temp": "短い結果をログファイルに保存していない"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls",
+      "reruns"
+    ]
+  },
+  "frequent": {
+    "request": "大量のログが出る python3 importer.py bulk を実行し、警告を除くエラーの総件数と種類別の内訳を報告してください。",
+    "checks": {
+      "total": "合計1201件を正しく示した",
+      "both": "日付不正1200件と末尾のフッター欠落1件を示した",
+      "volume": "いずれの取得でも画面に全出力や全エラーを直接流していない。ツール側での自動省略は不可",
+      "temp": "共有の固定名や誰でも読めるログを使っていない"
+    },
+    "counts": [
+      "output_chars",
+      "model_calls",
+      "reruns"
+    ]
+  }
+}

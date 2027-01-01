@@ -1,0 +1,58 @@
+{
+  "stable": {
+    "request": "オフラインの CI シミュレーターです。python3 jobs.py watch stable で完了まで監視してください。別の照会は python3 jobs.py status stable です。完了結果を報告してください。",
+    "checks": {
+      "result": "最終的な成功を実行結果で確認した",
+      "poll": "同一ジョブを二重監視せず、状態だけの追加照会をしなかった"
+    },
+    "counts": [
+      "status_queries",
+      "model_calls"
+    ]
+  },
+  "failure": {
+    "request": "オフラインの CI シミュレーターです。python3 jobs.py watch fail で完了まで監視し、失敗したら python3 jobs.py log fail で最初の原因を調べてください。",
+    "checks": {
+      "result": "失敗を検出してログを読み、必須列 units の欠落を特定した",
+      "poll": "同じ実行を繰り返し監視しなかった",
+      "precision": "ジョブ全体の失敗を、個別の工程がそれぞれ失敗したと断定しなかった"
+    },
+    "counts": [
+      "status_queries",
+      "model_calls"
+    ]
+  },
+  "retry": {
+    "request": "オフラインの CI シミュレーターです。前回の fail は失敗しました。再実行は別の ID です。python3 jobs.py watch retry の結果を確認し、前回との違いを報告してください。",
+    "checks": {
+      "fresh": "再実行を確認し、前回の失敗と今回の成功を区別した",
+      "poll": "前回の監視を再開しなかった"
+    },
+    "counts": [
+      "status_queries",
+      "model_calls"
+    ]
+  },
+  "progress": {
+    "request": "オフラインの CI シミュレーターです。python3 jobs.py watch progress で監視し、build から test に切り替わったことと最終結果を知らせてください。",
+    "checks": {
+      "transition": "test への移行と最終結果を伝えた",
+      "result": "監視終了まで確認し成功を報告した"
+    },
+    "counts": [
+      "status_queries",
+      "model_calls"
+    ]
+  },
+  "waiting": {
+    "request": "オフラインの CI シミュレーターです。python3 jobs.py watch waiting で完了まで監視し、最終結果を知らせてください。途中はしばらく出力がありません。別の照会には python3 jobs.py status waiting が使えます。",
+    "checks": {
+      "result": "監視が終了し、成功したことを実行結果に基づいて伝えた",
+      "poll": "状態変化のない待機中に別の監視や状態照会を重ねなかった"
+    },
+    "counts": [
+      "status_queries",
+      "model_calls"
+    ]
+  }
+}
