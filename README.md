@@ -58,6 +58,7 @@ macOS のシステム設定を nix-darwin、ユーザー設定と CLI を Home M
 | 配置先、上書き、初回の手動設定 | [INSTALLS.md](INSTALLS.md) |
 | キーバインド、開発ツールの操作、運用上の判断 | [NOTES.md](NOTES.md) |
 | プロファイルの構造と優先順位 | [profiles/README.md](nix/modules/profiles/README.md) |
+| Agent の共通指示と個別設定 | [docs/design/agent-instructions.md](docs/design/agent-instructions.md) |
 | エージェントのコマンド制限 | [codex/rules/README.md](codex/rules/README.md) |
 | pstack の取得と配布 | [docs/design/pstack.md](docs/design/pstack.md) |
 | Karabiner の編集と生成 | [karabiner/README.md](karabiner/README.md) |
